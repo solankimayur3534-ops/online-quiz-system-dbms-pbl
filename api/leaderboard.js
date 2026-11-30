@@ -1,4 +1,4 @@
-const { getPool } = require("./_db");
+const { getPool, ensureSchema } = require("./_db");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -7,8 +7,8 @@ module.exports = async function handler(req, res) {
   if (req.method === "OPTIONS") return res.status(200).end();
 
   try {
+    await ensureSchema();
     const pool = getPool();
-    await pool.query("USE quiz_db");
     const [top25] = await pool.query(`
       SELECT s.enrollment_no, s.full_name, s.student_type,
              COALESCE(SUM(a.score), 0) AS total_score,

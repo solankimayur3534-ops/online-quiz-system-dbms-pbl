@@ -5,7 +5,6 @@ module.exports = async function handler(req, res) {
   try {
     await ensureSchema();
     const pool = getPool();
-    await pool.query("USE quiz_db");
     const [rows] = await pool.query("SELECT 1 AS ok");
     res.status(200).json({ connected: true, tidb: rows[0] });
   } catch (err) {

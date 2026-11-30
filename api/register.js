@@ -1,4 +1,4 @@
-const { getPool } = require("./_db");
+const { getPool, ensureSchema } = require("./_db");
 
 module.exports = async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -13,8 +13,8 @@ module.exports = async function handler(req, res) {
     if (!enrollment_no || !full_name || !email || !password || !student_type)
       return res.status(400).json({ error: "All fields required" });
 
+    await ensureSchema();
     const pool = getPool();
-    await pool.query("USE quiz_db");
     await pool.query(
       "INSERT INTO students (enrollment_no, student_type, full_name, email, password) VALUES (?, ?, ?, ?, ?)",
       [enrollment_no, student_type, full_name, email, password]

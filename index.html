@@ -224,7 +224,7 @@
         <button class="secondary" onclick="toggleSqlConsole()">Close</button>
       </div>
       <div class="preset-bar">
-        <button class="secondary" onclick="runPreset('SELECT enrollment_no, student_type, full_name, email FROM students;')">Show Students</button>
+        <button class="secondary" onclick="runPreset('SELECT enrollment_no, student_type, first_name, email FROM students;')">Show Students</button>
         <button class="secondary" onclick="runPreset('SELECT * FROM quizzes;')">Show Quizzes</button>
         <button class="secondary" onclick="runPreset('SELECT a.attempt_id, a.enrollment_no, q.title, a.score, a.total_marks, a.status, a.attempted_at FROM attempts a JOIN quizzes q ON a.quiz_id = q.quiz_id ORDER BY a.attempt_id DESC;')">Show Attempts</button>
       </div>
@@ -1022,9 +1022,9 @@
           (5, 'Which heuristic rule is applied first in query optimization?', 'Perform joins early', 'Push selections down', 'Remove indexes', 'Sort before filtering', 'B', 1),
           (5, 'In distributed DBMS, Two-Phase Commit (2PC) ensures:', 'Atomicity across nodes', 'Zero latency', 'No deadlocks', 'Automatic sharding', 'A', 1),
           (5, 'CAP theorem states a distributed store can guarantee at most two of:', 'Consistency, Availability, Partition Tolerance', 'Concurrency, Atomicity, Persistence', 'Cache, API, Performance', 'Consistency, Accuracy, Privacy', 'A', 1);`);
-        db.run(`INSERT INTO students (enrollment_no, student_type, full_name, email, password) VALUES
-          ('250220131001', 'REGULAR', 'Demo Regular Student', 'reg1@gecpatan.ac.in', 'student123'),
-          ('260220130001', 'D2D', 'Demo D2D Student', 'd2d1@gecpatan.ac.in', 'student123');`);
+        db.run(`INSERT INTO students (enrollment_no, student_type, first_name, email, password) VALUES
+          ('250220131001', 'REGULAR', 'Mayur', 'reg1@gecpatan.ac.in', 'student123'),
+          ('260220130001', 'D2D', 'Demo', 'd2d1@gecpatan.ac.in', 'student123');`);
         saveDb();
       }
 
@@ -1086,7 +1086,7 @@
         return;
       }
       runPreset(
-        `SELECT s.enrollment_no, s.full_name, q.title AS quiz, a.score, a.total_marks, a.percentage, a.status, a.attempted_at FROM attempts a JOIN students s ON a.enrollment_no = s.enrollment_no JOIN quizzes q ON a.quiz_id = q.quiz_id WHERE s.enrollment_no = '${enroll}' ORDER BY a.attempt_id DESC;`
+        `SELECT s.enrollment_no, s.first_name, q.title AS quiz, a.score, a.total_marks, a.percentage, a.status, a.attempted_at FROM attempts a JOIN students s ON a.enrollment_no = s.enrollment_no JOIN quizzes q ON a.quiz_id = q.quiz_id WHERE s.enrollment_no = '${enroll}' ORDER BY a.attempt_id DESC;`
       );
     }
 
@@ -1330,7 +1330,7 @@
       }
 
       const res = db.exec(`
-        SELECT s.enrollment_no, s.full_name, s.student_type,
+        SELECT s.enrollment_no, s.first_name, s.student_type,
                COALESCE(SUM(a.score), 0) AS total_score,
                COUNT(a.attempt_id) AS attempts_count
         FROM students s
