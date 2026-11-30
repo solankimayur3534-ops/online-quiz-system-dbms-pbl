@@ -342,13 +342,42 @@
       <button style="margin-top: 16px;" onclick="backToDashboard()">Back to Dashboard</button>
     </section>
 
+    <!-- Boss Level Section -->
+    <section id="boss-section" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+        <h2 id="boss-room-title" style="margin:0;"></h2>
+        <button class="secondary" onclick="backToDashboard()">✕ Exit Boss Level</button>
+      </div>
+      <div id="boss-progress" style="color:var(--muted);font-size:0.85rem;margin-bottom:12px;"></div>
+      <!-- Score grid for 10 rooms -->
+      <div id="boss-score-grid" style="display:grid;grid-template-columns:repeat(10,1fr);gap:6px;margin-bottom:18px;"></div>
+      <div class="question-block" style="margin-bottom:12px;">
+        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:10px;">
+          <strong>Story:</strong> <span id="boss-story"></span>
+        </p>
+        <p style="color:var(--muted);font-size:0.84rem;margin-bottom:4px;"><strong>Available Tables:</strong></p>
+        <div id="boss-tables" style="margin-bottom:12px;font-size:0.82rem;line-height:1.6;"></div>
+        <h3 id="boss-task" style="margin-bottom:12px;"></h3>
+        <textarea id="boss-sql" placeholder="Write your SQL query here..." style="font-family:monospace;"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" onclick="runBossQuery()">▶ Run Query</button>
+          <button type="button" onclick="checkBossTask()">✓ Check Answer</button>
+          <button type="button" class="secondary" onclick="bossPrev()">← Prev</button>
+          <button type="button" class="secondary" onclick="bossNext()">Next →</button>
+          <button type="button" class="secondary" onclick="finishBossLevel()" style="margin-left:auto;">🏁 Finish & Submit</button>
+        </div>
+      </div>
+      <div id="boss-err" style="color:#fca5a5;font-size:0.88rem;margin-top:8px;"></div>
+      <div id="boss-result-out" style="margin-top:14px;overflow-x:auto;"></div>
+    </section>
+
     <footer>
       <strong>Online Quiz System</strong> &nbsp;•&nbsp; DBMS PBL Activity No. 3 &nbsp;•&nbsp; GEC Patan (CSE)
     </footer>
   </div>
 
   <script>
-    const DB_STORAGE_KEY = "oqs_sqlite_db_v4_b64";
+    const DB_STORAGE_KEY = "oqs_sqlite_db_v5_b64";
     const SESSION_KEY = "oqs_current_enrollment";
     let db = null;
     let activeQuizId = null;
@@ -414,7 +443,332 @@
         department TEXT NOT NULL,
         salary     INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS b1_emp (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, salary INTEGER, city TEXT, join_year INTEGER);
+      CREATE TABLE IF NOT EXISTS b2_emp (id INTEGER PRIMARY KEY, name TEXT, dept_id INTEGER, salary INTEGER, role TEXT);
+      CREATE TABLE IF NOT EXISTS b2_dept (id INTEGER PRIMARY KEY, name TEXT, manager TEXT, budget INTEGER);
+      CREATE TABLE IF NOT EXISTS b3_students (id INTEGER PRIMARY KEY, name TEXT, age INTEGER, city TEXT);
+      CREATE TABLE IF NOT EXISTS b3_courses (id INTEGER PRIMARY KEY, title TEXT, credits INTEGER, teacher TEXT);
+      CREATE TABLE IF NOT EXISTS b3_enroll (id INTEGER PRIMARY KEY, student_id INTEGER, course_id INTEGER, grade TEXT);
+      CREATE TABLE IF NOT EXISTS b4_products (id INTEGER PRIMARY KEY, name TEXT, category TEXT, price REAL, stock INTEGER);
+      CREATE TABLE IF NOT EXISTS b4_orders (id INTEGER PRIMARY KEY, product_id INTEGER, qty INTEGER, customer TEXT, order_date TEXT);
+      CREATE TABLE IF NOT EXISTS b5_customers (id INTEGER PRIMARY KEY, name TEXT, city TEXT, tier TEXT);
+      CREATE TABLE IF NOT EXISTS b5_accounts (id INTEGER PRIMARY KEY, cust_id INTEGER, type TEXT, balance REAL);
+      CREATE TABLE IF NOT EXISTS b5_txn (id INTEGER PRIMARY KEY, acc_id INTEGER, amount REAL, type TEXT, txn_date TEXT);
+      CREATE TABLE IF NOT EXISTS b6_inv (id INTEGER PRIMARY KEY, item TEXT, qty INTEGER, price REAL, supplier_id INTEGER);
+      CREATE TABLE IF NOT EXISTS b6_sup (id INTEGER PRIMARY KEY, name TEXT, country TEXT, rating INTEGER);
+      CREATE TABLE IF NOT EXISTS b7_sales (id INTEGER PRIMARY KEY, emp_id INTEGER, region TEXT, amount REAL, month TEXT);
+      CREATE TABLE IF NOT EXISTS b7_emp (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, target REAL);
+      CREATE TABLE IF NOT EXISTS b7_region (id INTEGER PRIMARY KEY, name TEXT, head TEXT);
+      CREATE TABLE IF NOT EXISTS b8_staff (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, level TEXT, salary INTEGER);
+      CREATE TABLE IF NOT EXISTS b8_proj (id INTEGER PRIMARY KEY, title TEXT, dept TEXT, budget INTEGER, status TEXT);
+      CREATE TABLE IF NOT EXISTS b8_task (id INTEGER PRIMARY KEY, proj_id INTEGER, staff_id INTEGER, task TEXT, done INTEGER);
+      CREATE TABLE IF NOT EXISTS b9_univ (id INTEGER PRIMARY KEY, name TEXT, city TEXT, rank INTEGER);
+      CREATE TABLE IF NOT EXISTS b9_prof (id INTEGER PRIMARY KEY, name TEXT, dept TEXT, univ_id INTEGER, salary INTEGER);
+      CREATE TABLE IF NOT EXISTS b9_course (id INTEGER PRIMARY KEY, title TEXT, dept TEXT, prof_id INTEGER, credits INTEGER);
+      CREATE TABLE IF NOT EXISTS b9_student (id INTEGER PRIMARY KEY, name TEXT, univ_id INTEGER, gpa REAL, year INTEGER);
+      CREATE TABLE IF NOT EXISTS b9_grade (id INTEGER PRIMARY KEY, student_id INTEGER, course_id INTEGER, marks INTEGER);
+      CREATE TABLE IF NOT EXISTS b10_company (id INTEGER PRIMARY KEY, name TEXT, sector TEXT, country TEXT, revenue REAL);
+      CREATE TABLE IF NOT EXISTS b10_emp (id INTEGER PRIMARY KEY, name TEXT, company_id INTEGER, dept TEXT, salary INTEGER, exp INTEGER);
+      CREATE TABLE IF NOT EXISTS b10_proj (id INTEGER PRIMARY KEY, name TEXT, company_id INTEGER, budget REAL, status TEXT);
+      CREATE TABLE IF NOT EXISTS b10_client (id INTEGER PRIMARY KEY, name TEXT, country TEXT, tier TEXT);
+      CREATE TABLE IF NOT EXISTS b10_contract (id INTEGER PRIMARY KEY, proj_id INTEGER, client_id INTEGER, value REAL, year INTEGER);
+      CREATE TABLE IF NOT EXISTS b10_product (id INTEGER PRIMARY KEY, name TEXT, company_id INTEGER, category TEXT, price REAL);
+      CREATE TABLE IF NOT EXISTS b10_sale (id INTEGER PRIMARY KEY, product_id INTEGER, client_id INTEGER, qty INTEGER, sale_date TEXT);
+      CREATE TABLE IF NOT EXISTS b10_dept (id INTEGER PRIMARY KEY, name TEXT, company_id INTEGER, head TEXT, budget REAL);
+      CREATE TABLE IF NOT EXISTS b10_office (id INTEGER PRIMARY KEY, city TEXT, country TEXT, company_id INTEGER, emp_count INTEGER);
+      CREATE TABLE IF NOT EXISTS b10_award (id INTEGER PRIMARY KEY, emp_id INTEGER, award TEXT, year INTEGER, amount INTEGER);
     `;
+
+    `;\n\n    // ══════════════════════ BOSS LEVEL: 10 ROOMS ══════════════════════
+    const BOSS_ROOMS = [
+      {
+        id:1, title:"Room 1 — Single Table Basics",
+        story:"You are hired as a junior analyst at TechNova Corp. Your boss hands you one table: <code>b1_emp</code>. Prove you can query it!",
+        tables:["b1_emp (id, name, dept, salary, city, join_year)"],
+        tasks:[
+          {q:"Select all employees",                                               check:r=>r&&r.values.length===10},
+          {q:"Select employees from Engineering department",                        check:r=>r&&r.values.length===4},
+          {q:"Select employees with salary above 70000",                           check:r=>r&&r.values.length===5},
+          {q:"Show only names and salaries of all employees ordered by salary DESC",check:r=>r&&r.columns&&r.columns.length===2},
+          {q:"Count total employees",                                               check:r=>r&&r.values[0][0]===10},
+          {q:"Find average salary of all employees",                               check:r=>r&&r.values.length===1},
+          {q:"Find the highest salary in the company",                             check:r=>r&&r.values[0][0]===95000},
+          {q:"Find employees who joined before 2020",                              check:r=>r&&r.values.length===4},
+          {q:"Find distinct departments",                                           check:r=>r&&r.values.length===4},
+          {q:"Count employees in each department using GROUP BY",                  check:r=>r&&r.values.length===4},
+        ]
+      },
+      {
+        id:2, title:"Room 2 — Two Tables & Relations",
+        story:"TechNova added a departments table. Use <code>b2_emp</code> and <code>b2_dept</code> together to answer HR queries.",
+        tables:["b2_emp (id, name, dept_id, salary, role)","b2_dept (id, name, manager, budget)"],
+        tasks:[
+          {q:"List every employee with their department name using JOIN",          check:r=>r&&r.values.length===10},
+          {q:"Find total salary cost per department name",                         check:r=>r&&r.values.length===4},
+          {q:"Find departments with total salary above 200000",                   check:r=>r&&r.values.length>=1},
+          {q:"List employees in departments with budget above 2000000",           check:r=>r&&r.values.length>=5},
+          {q:"Find manager of each employee's department",                        check:r=>r&&r.values.length===10},
+          {q:"Count employees per department name ordered by count DESC",         check:r=>r&&r.values.length===4},
+          {q:"Find the department with the highest budget",                       check:r=>r&&r.values.length===1},
+          {q:"List employees earning more than the average salary",               check:r=>r&&r.values.length>=1},
+          {q:"Find employees who are 'Developer' role with their dept name",      check:r=>r&&r.values.length===3},
+          {q:"Find total budget vs total salary per department",                  check:r=>r&&r.values.length===4},
+        ]
+      },
+      {
+        id:3, title:"Room 3 — Three Tables & Aggregation",
+        story:"GEC Patan's exam system: <code>b3_students</code>, <code>b3_courses</code>, <code>b3_enroll</code>. Answer the principal's queries.",
+        tables:["b3_students (id,name,age,city)","b3_courses (id,title,credits,teacher)","b3_enroll (id,student_id,course_id,grade)"],
+        tasks:[
+          {q:"List all students with their enrolled course titles",               check:r=>r&&r.values.length===15},
+          {q:"Count how many students are enrolled in each course",               check:r=>r&&r.values.length===5},
+          {q:"Find students who got grade A",                                     check:r=>r&&r.values.length>=1},
+          {q:"Find courses with more than 2 students enrolled",                  check:r=>r&&r.values.length>=1},
+          {q:"List students from Patan with their courses",                       check:r=>r&&r.values.length>=1},
+          {q:"Find the teacher of the course 'DBMS'",                            check:r=>r&&r.values[0]&&String(r.values[0][0]).includes('Shah')},
+          {q:"Count courses each student is enrolled in",                        check:r=>r&&r.values.length===10},
+          {q:"Find students enrolled in both DBMS and OS (use subquery or IN)",  check:r=>r&&r.values.length>=1},
+          {q:"List students with grade B in DBMS",                               check:r=>r&&r.values.length>=1},
+          {q:"Find total credits of all courses a student named Mayur is enrolled in",check:r=>r&&r.values.length===1},
+        ]
+      },
+      {
+        id:4, title:"Room 4 — Subqueries & E-Commerce",
+        story:"ShopDart E-commerce: <code>b4_products</code> and <code>b4_orders</code>. The CEO wants deep analytics using subqueries.",
+        tables:["b4_products (id,name,category,price,stock)","b4_orders (id,product_id,qty,customer,order_date)"],
+        tasks:[
+          {q:"Find products that have been ordered (use subquery with IN)",       check:r=>r&&r.values.length>=1},
+          {q:"Find products never ordered (NOT IN subquery)",                    check:r=>r&&r.values.length>=0},
+          {q:"Find products priced above the average price",                     check:r=>r&&r.values.length>=1},
+          {q:"List orders for Electronics category products",                    check:r=>r&&r.values.length>=1},
+          {q:"Find the most expensive product in each category",                 check:r=>r&&r.values.length===3},
+          {q:"Find customer who placed the most orders",                         check:r=>r&&r.values.length===1},
+          {q:"Total revenue per product (price * qty from orders)",              check:r=>r&&r.values.length>=1},
+          {q:"Find products with stock below 50",                                check:r=>r&&r.values.length>=1},
+          {q:"Find orders placed in January 2026 (use LIKE on order_date)",      check:r=>r&&r.values.length>=1},
+          {q:"List products ordered by Mayur with quantity",                     check:r=>r&&r.values.length>=1},
+        ]
+      },
+      {
+        id:5, title:"Room 5 — Banking: Complex JOINs",
+        story:"SecureBank needs you to audit <code>b5_customers</code>, <code>b5_accounts</code>, and <code>b5_txn</code>.",
+        tables:["b5_customers (id,name,city,tier)","b5_accounts (id,cust_id,type,balance)","b5_txn (id,acc_id,amount,type,txn_date)"],
+        tasks:[
+          {q:"List every customer with their account type and balance",          check:r=>r&&r.values.length>=1},
+          {q:"Find total balance held by Platinum tier customers",               check:r=>r&&r.values.length===1},
+          {q:"Count accounts per customer",                                      check:r=>r&&r.values.length>=1},
+          {q:"Find customers with balance above 100000",                        check:r=>r&&r.values.length>=1},
+          {q:"List all Credit transactions with account holder name",           check:r=>r&&r.values.length>=1},
+          {q:"Find total amount credited to each account",                      check:r=>r&&r.values.length>=1},
+          {q:"Find accounts with no transactions (LEFT JOIN)",                  check:r=>r&&r.values.length>=0},
+          {q:"Find the customer with highest total balance across all accounts",check:r=>r&&r.values.length===1},
+          {q:"List Gold tier customers with their account balances",            check:r=>r&&r.values.length>=1},
+          {q:"Find transactions above 10000 with customer name and city",      check:r=>r&&r.values.length>=1},
+        ]
+      },
+      {
+        id:6, title:"Room 6 — DML Operations: Inventory",
+        story:"SupplyChain Ltd: use <code>b6_inv</code> and <code>b6_sup</code>. Run INSERT, UPDATE, DELETE then verify with SELECT.",
+        tables:["b6_inv (id,item,qty,price,supplier_id)","b6_sup (id,name,country,rating)"],
+        tasks:[
+          {q:"Select all inventory items with supplier name using JOIN",          check:r=>r&&r.values.length===10},
+          {q:"Find items supplied by Indian suppliers",                           check:r=>r&&r.values.length>=1},
+          {q:"Find total inventory value (qty * price) per item",                check:r=>r&&r.values.length===10},
+          {q:"UPDATE: set qty=200 for item='CPU', then SELECT CPU to verify",    check:r=>r&&r.values.length>=0},
+          {q:"INSERT a new item: (11,'GPU',50,25000,1) into b6_inv, then SELECT it",check:r=>r&&r.values.length>=0},
+          {q:"DELETE items with qty above 500, then count remaining",            check:r=>r&&r.values.length>=0},
+          {q:"Find suppliers with rating 5 and their items",                    check:r=>r&&r.values.length>=1},
+          {q:"Find the most expensive item per supplier country",               check:r=>r&&r.values.length>=1},
+          {q:"Count items per supplier",                                         check:r=>r&&r.values.length===5},
+          {q:"Find items where total value (qty*price) exceeds 500000",        check:r=>r&&r.values.length>=1},
+        ]
+      },
+      {
+        id:7, title:"Room 7 — Sales Analytics & Aggregation",
+        story:"TechNova Sales: <code>b7_sales</code>, <code>b7_emp</code>, <code>b7_region</code>. Help the VP of Sales crunch targets.",
+        tables:["b7_sales (id,emp_id,region,amount,month)","b7_emp (id,name,dept,target)","b7_region (id,name,head)"],
+        tasks:[
+          {q:"Total sales amount per employee",                                  check:r=>r&&r.values.length===6},
+          {q:"Find employees who exceeded their sales target",                  check:r=>r&&r.values.length>=1},
+          {q:"Total sales by region",                                           check:r=>r&&r.values.length===4},
+          {q:"Find the top-selling employee (highest total sales)",             check:r=>r&&r.values.length===1},
+          {q:"Average sale amount per month",                                   check:r=>r&&r.values.length===4},
+          {q:"Region with highest total sales",                                 check:r=>r&&r.values.length===1},
+          {q:"Employee sales with region head name (3-table JOIN)",             check:r=>r&&r.values.length>=1},
+          {q:"Find months where total sales exceeded 300000",                  check:r=>r&&r.values.length>=1},
+          {q:"Count sales entries per region per month",                       check:r=>r&&r.values.length>=1},
+          {q:"Find employees with zero sales in any month (use LEFT JOIN)",    check:r=>r&&r.values.length>=0},
+        ]
+      },
+      {
+        id:8, title:"Room 8 — Projects & Staff Management",
+        story:"DevCo: <code>b8_staff</code>, <code>b8_proj</code>, <code>b8_task</code>. The CTO wants project completion reports.",
+        tables:["b8_staff (id,name,dept,level,salary)","b8_proj (id,title,dept,budget,status)","b8_task (id,proj_id,staff_id,task,done)"],
+        tasks:[
+          {q:"List all tasks with staff name and project title",               check:r=>r&&r.values.length===12},
+          {q:"Count completed tasks (done=1) per project",                    check:r=>r&&r.values.length>=1},
+          {q:"Find Active projects with their total tasks count",             check:r=>r&&r.values.length===3},
+          {q:"Find staff members not assigned to any task (LEFT JOIN)",      check:r=>r&&r.values.length>=0},
+          {q:"Find the project with highest budget",                         check:r=>r&&r.values.length===1},
+          {q:"List Lead and Senior staff with their assigned tasks",         check:r=>r&&r.values.length>=1},
+          {q:"Count pending tasks (done=0) per project",                    check:r=>r&&r.values.length>=1},
+          {q:"Average salary of staff per department",                      check:r=>r&&r.values.length===4},
+          {q:"Find projects where ALL tasks are done",                      check:r=>r&&r.values.length>=0},
+          {q:"Find staff working on more than one project",                check:r=>r&&r.values.length>=1},
+        ]
+      },
+      {
+        id:9, title:"Room 9 — University System (5 Tables)",
+        story:"Multi-university system: <code>b9_univ</code>, <code>b9_prof</code>, <code>b9_course</code>, <code>b9_student</code>, <code>b9_grade</code>.",
+        tables:["b9_univ","b9_prof","b9_course","b9_student","b9_grade"],
+        tasks:[
+          {q:"List all students with their university name",                 check:r=>r&&r.values.length===10},
+          {q:"Find professors at GEC Patan with their courses",             check:r=>r&&r.values.length>=1},
+          {q:"Find average GPA per university",                             check:r=>r&&r.values.length===5},
+          {q:"List students with GPA above 9.0",                           check:r=>r&&r.values.length>=1},
+          {q:"Find courses offered at IIT Gandhinagar (via prof)",         check:r=>r&&r.values.length>=1},
+          {q:"Student grades with student name and course title",          check:r=>r&&r.values.length===14},
+          {q:"Find top student by marks in DBMS course",                   check:r=>r&&r.values.length===1},
+          {q:"Count students per university",                               check:r=>r&&r.values.length===5},
+          {q:"Average marks per course title across all students",         check:r=>r&&r.values.length>=1},
+          {q:"Find students who scored above 90 in any course with names", check:r=>r&&r.values.length>=1},
+        ]
+      },
+      {
+        id:10, title:"Room 10 — Mega Corp: 10 Tables (Boss Final)",
+        story:"FINAL BOSS 🔥 MegaCorp Enterprise: 10 tables — <code>b10_company, b10_emp, b10_proj, b10_client, b10_contract, b10_product, b10_sale, b10_dept, b10_office, b10_award</code>. Answer the board's questions!",
+        tables:["b10_company","b10_emp","b10_proj","b10_client","b10_contract","b10_product","b10_sale","b10_dept","b10_office","b10_award"],
+        tasks:[
+          {q:"List all employees with their company name and department",          check:r=>r&&r.values.length===15},
+          {q:"Total revenue per company sector",                                   check:r=>r&&r.values.length>=1},
+          {q:"Find employees who have won awards with award name and year",        check:r=>r&&r.values.length===10},
+          {q:"Total contract value per client",                                   check:r=>r&&r.values.length>=1},
+          {q:"Find Active projects with company name and budget",                 check:r=>r&&r.values.length>=1},
+          {q:"Total sales quantity per product with product name",               check:r=>r&&r.values.length>=1},
+          {q:"Count employees per company with company name",                    check:r=>r&&r.values.length===5},
+          {q:"Find offices in India with employee counts",                       check:r=>r&&r.values.length>=1},
+          {q:"Find the highest paid employee in each company",                  check:r=>r&&r.values.length>=1},
+          {q:"Full report: employee name, company, dept, salary, award (if any) using LEFT JOIN across 4 tables",check:r=>r&&r.values.length===15},
+        ]
+      }
+    ];
+
+    let bossRoom = 0, bossTaskIdx = 0, bossScores = [];
+
+    function startBossLevel() {
+      bossRoom = 0; bossTaskIdx = 0; bossScores = Array(10).fill(null).map(()=>Array(10).fill(0));
+      showBossRoom();
+    }
+
+    function showBossRoom() {
+      const room = BOSS_ROOMS[bossRoom];
+      document.getElementById("dashboard-section").classList.add("hidden");
+      document.getElementById("quiz-section").classList.add("hidden");
+      document.getElementById("result-section").classList.add("hidden");
+      document.getElementById("boss-section").classList.remove("hidden");
+      document.getElementById("boss-room-title").innerHTML = `${room.title}`;
+      document.getElementById("boss-story").innerHTML = room.story;
+      document.getElementById("boss-tables").innerHTML = room.tables.map(t=>`<code style="display:block;padding:3px 0;">${t}</code>`).join("");
+      document.getElementById("boss-progress").textContent = `Room ${bossRoom+1}/10 • Task ${bossTaskIdx+1}/10`;
+      document.getElementById("boss-task").textContent = `Task ${bossTaskIdx+1}: ${room.tasks[bossTaskIdx].q}`;
+      document.getElementById("boss-sql").value = "";
+      document.getElementById("boss-result-out").innerHTML = "";
+      document.getElementById("boss-err").textContent = "";
+      updateBossScoreGrid();
+    }
+
+    function updateBossScoreGrid() {
+      const grid = document.getElementById("boss-score-grid");
+      grid.innerHTML = BOSS_ROOMS.map((r,ri)=>{
+        const total = bossScores[ri].reduce((a,b)=>a+b,0);
+        return `<div style="text-align:center;padding:6px 10px;border-radius:8px;background:${ri===bossRoom?'rgba(59,130,246,0.25)':'rgba(255,255,255,0.03)'};border:1px solid ${ri<bossRoom?'rgba(34,197,94,0.4)':ri===bossRoom?'rgba(59,130,246,0.5)':'var(--border)'}">
+          <div style="font-size:0.75rem;color:var(--muted);">R${ri+1}</div>
+          <div style="font-weight:700;color:${ri<bossRoom?'var(--success)':ri===bossRoom?'var(--primary)':'var(--muted)'}">${total}/10</div>
+        </div>`;
+      }).join("");
+    }
+
+    function runBossQuery() {
+      const sql = document.getElementById("boss-sql").value.trim();
+      const errEl = document.getElementById("boss-err");
+      const outEl = document.getElementById("boss-result-out");
+      errEl.textContent = ""; outEl.innerHTML = "";
+      if (!sql) { errEl.textContent = "Please write a SQL query first."; return; }
+      try {
+        if (/\ballowed_students\b/i.test(sql)) { errEl.textContent = "Access Denied: restricted table."; return; }
+        db.run(sql);
+        saveDb();
+        const res = db.exec(sql.match(/^select/i) ? sql : sql.replace(/^(insert|update|delete).*/i, s => { return s; }) + ";SELECT changes() as affected;");
+        const show = db.exec(sql.startsWith("SELECT")||sql.startsWith("select") ? sql : "SELECT 'Query executed. Use SELECT to verify.' as status");
+        outEl.innerHTML = show.length ? `<table><thead><tr>${show[0].columns.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${show[0].values.map(row=>`<tr>${row.map(v=>`<td>${v??'NULL'}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p style="color:var(--success)">Query executed successfully.</p>`;
+      } catch(e) { errEl.textContent = "SQL Error: " + e.message; }
+    }
+
+    function checkBossTask() {
+      const sql = document.getElementById("boss-sql").value.trim();
+      const errEl = document.getElementById("boss-err");
+      const outEl = document.getElementById("boss-result-out");
+      errEl.textContent = "";
+      if (!sql) { errEl.textContent = "Write your SQL query first!"; return; }
+      const room = BOSS_ROOMS[bossRoom];
+      const task = room.tasks[bossTaskIdx];
+      let passed = false;
+      try {
+        db.run(sql);
+        saveDb();
+        const q = sql.match(/select[\s\S]+/i)?.[0] || sql;
+        const res = db.exec(q);
+        passed = res.length > 0 ? task.check(res[0]) : task.check(null);
+      } catch(e) {
+        try {
+          const parts = sql.split(";").map(s=>s.trim()).filter(Boolean);
+          parts.forEach(p=>{ try{db.run(p);}catch(_){} });
+          saveDb();
+          const sel = parts.find(p=>/^select/i.test(p));
+          if(sel){const r=db.exec(sel); passed=r.length>0?task.check(r[0]):false;}
+        } catch(_) {}
+      }
+      bossScores[bossRoom][bossTaskIdx] = passed ? 1 : 0;
+      outEl.innerHTML = `<div style="padding:12px;border-radius:9px;background:${passed?'rgba(34,197,94,0.1)':'rgba(239,68,68,0.1)'};border:1px solid ${passed?'rgba(34,197,94,0.3)':'rgba(239,68,68,0.3)'}">
+        ${passed ? '✅ Correct! Task passed.' : '❌ Not quite. Check the expected output and retry.'}
+      </div>`;
+      updateBossScoreGrid();
+    }
+
+    function bossNext() {
+      if (bossTaskIdx < 9) { bossTaskIdx++; showBossRoom(); }
+      else if (bossRoom < 9) { bossRoom++; bossTaskIdx = 0; showBossRoom(); }
+      else { finishBossLevel(); }
+    }
+
+    function bossPrev() {
+      if (bossTaskIdx > 0) { bossTaskIdx--; showBossRoom(); }
+      else if (bossRoom > 0) { bossRoom--; bossTaskIdx = 9; showBossRoom(); }
+    }
+
+    function finishBossLevel() {
+      const enroll = localStorage.getItem(SESSION_KEY);
+      const totalScore = bossScores.flat().reduce((a,b)=>a+b,0);
+      const percent = totalScore;
+      const status = totalScore >= 70 ? "PASS" : "FAIL";
+      db.run("INSERT INTO attempts (enrollment_no, quiz_id, score, total_marks, percentage, status, is_first_try) VALUES (?,6,?,100,?,?,1)",
+        [enroll, totalScore, percent, status]);
+      saveDb();
+      document.getElementById("boss-section").classList.add("hidden");
+      document.getElementById("result-section").classList.remove("hidden");
+      document.getElementById("result-summary").innerHTML = `
+        <p style="font-size:1.1rem;"><strong>Master Boss Level</strong> — Score: <strong>${totalScore}/100</strong> (${percent}%) •
+        <span class="${status==='PASS'?'pass':'fail'}">${status}</span></p>
+        ${status==="PASS"?`<p style="color:var(--success);margin-top:10px;">🏆 Congratulations! You conquered all 10 SQL rooms. You are a true SQL Master!</p>`
+        :`<p style="color:var(--danger);margin-top:10px;">Keep practicing! Each room has 10 tasks — aim for 70+ to become SQL Master.</p>`}
+        <div style="margin-top:16px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;">
+          ${BOSS_ROOMS.map((r,i)=>`<div style="text-align:center;padding:8px;border-radius:8px;background:var(--card);border:1px solid var(--border)">
+            <div style="font-size:0.75rem;color:var(--muted);">Room ${i+1}</div>
+            <div style="font-weight:700;font-size:1.1rem;">${bossScores[i].reduce((a,b)=>a+b,0)}/10</div>
+          </div>`).join("")}
+        </div>`;
+      document.getElementById("result-breakdown").innerHTML = "";
+    }
 
     function saveDb() {
       const data = db.export();
@@ -501,12 +855,70 @@
           (2, 2, 'Level 2: SQL Queries & Joins', 'DBMS', '25 questions on SELECT, JOIN, GROUP BY, HAVING, and subqueries.', 25, 13),
           (3, 3, 'Level 3: Normalization & ER Model', 'DBMS', '25 questions on 1NF, 2NF, 3NF, BCNF, and ER diagrams.', 25, 13),
           (4, 4, 'Level 4: Transactions & Indexing (Hard)', 'DBMS', '10 hard questions on ACID, schedules, locking, and B-Trees.', 10, 6),
-          (5, 5, 'Level 5: SQL Query Challenge', 'DBMS', 'Write SQL queries to solve the TechNova Corp DBA mission!', 10, 10);`);
+          (5, 5, 'Level 5: SQL Query Challenge', 'DBMS', 'Write SQL queries to solve the TechNova Corp DBA mission!', 10, 10),
+          (6, 6, 'Level 6: Master Boss Level', 'DBMS', '10 progressive SQL rooms — from 1 table to 10-table enterprise. Write real queries!', 100, 70);`);
         db.run(`INSERT INTO company_employees (emp_id, emp_name, department, salary) VALUES
           (101, 'Rahul', 'Engineering', 55000),
           (102, 'Priya', 'Engineering', 65000),
           (103, 'Amit', 'HR', 45000),
           (104, 'Sneha', 'Sales', 50000);`);
+        // ── BOSS LEVEL SEED DATA ──────────────────────────────────────────
+        db.run(`INSERT INTO b1_emp VALUES
+          (1,'Aarav','Engineering',72000,'Ahmedabad',2019),
+          (2,'Meera','HR',45000,'Surat',2021),
+          (3,'Rohit','Engineering',85000,'Mumbai',2017),
+          (4,'Priya','Sales',51000,'Delhi',2020),
+          (5,'Yash','Finance',62000,'Ahmedabad',2018),
+          (6,'Sneha','HR',48000,'Pune',2022),
+          (7,'Karan','Engineering',95000,'Bangalore',2016),
+          (8,'Disha','Sales',53000,'Surat',2021),
+          (9,'Vishal','Finance',67000,'Mumbai',2019),
+          (10,'Nisha','Engineering',78000,'Ahmedabad',2020);`);
+        db.run(`INSERT INTO b2_dept VALUES (1,'Engineering','Karan',5000000),(2,'HR','Meera',1200000),(3,'Sales','Disha',2000000),(4,'Finance','Yash',1800000);`);
+        db.run(`INSERT INTO b2_emp VALUES
+          (1,'Aarav',1,72000,'Developer'),(2,'Meera',2,45000,'Manager'),(3,'Rohit',1,85000,'Senior Dev'),
+          (4,'Priya',3,51000,'Executive'),(5,'Yash',4,62000,'Analyst'),(6,'Sneha',2,48000,'Recruiter'),
+          (7,'Karan',1,95000,'Architect'),(8,'Disha',3,53000,'Executive'),(9,'Vishal',4,67000,'CA'),(10,'Nisha',1,78000,'Developer');`);
+        db.run(`INSERT INTO b3_students VALUES (1,'Mayur',20,'Patan'),(2,'Priya',21,'Ahmedabad'),(3,'Rohit',22,'Surat'),(4,'Sneha',20,'Vadodara'),(5,'Yash',21,'Rajkot'),(6,'Disha',23,'Patan'),(7,'Karan',22,'Mehsana'),(8,'Nisha',21,'Gandhinagar'),(9,'Vivek',20,'Patan'),(10,'Anjali',22,'Ahmedabad');`);
+        db.run(`INSERT INTO b3_courses VALUES (1,'DBMS',4,'Dr.Shah'),(2,'OS',3,'Dr.Patel'),(3,'CN',3,'Dr.Joshi'),(4,'DAA',4,'Dr.Shah'),(5,'SE',3,'Dr.Mehta');`);
+        db.run(`INSERT INTO b3_enroll VALUES (1,1,1,'A'),(2,1,2,'B'),(3,2,1,'B'),(4,2,3,'A'),(5,3,2,'C'),(6,3,4,'B'),(7,4,1,'A'),(8,4,5,'A'),(9,5,3,'B'),(10,6,1,'C'),(11,7,2,'A'),(12,8,4,'B'),(13,9,5,'A'),(14,10,1,'B'),(15,10,3,'A');`);
+        db.run(`INSERT INTO b4_products VALUES
+          (1,'Laptop','Electronics',55000,30),(2,'Phone','Electronics',18000,80),
+          (3,'Desk','Furniture',8000,20),(4,'Chair','Furniture',4500,50),
+          (5,'Notebook','Stationery',120,500),(6,'Pen','Stationery',30,1000),
+          (7,'Monitor','Electronics',12000,40),(8,'Keyboard','Electronics',1500,100),
+          (9,'Table','Furniture',6000,25),(10,'Printer','Electronics',9000,15);`);
+        db.run(`INSERT INTO b4_orders VALUES
+          (1,1,2,'Mayur','2026-01-05'),(2,2,5,'Priya','2026-01-10'),(3,3,1,'Rohit','2026-02-01'),
+          (4,5,10,'Sneha','2026-02-14'),(5,7,3,'Karan','2026-03-01'),(6,1,1,'Disha','2026-03-10'),
+          (7,8,8,'Yash','2026-03-15'),(8,2,2,'Nisha','2026-04-01'),(9,4,4,'Vivek','2026-04-20'),
+          (10,10,1,'Anjali','2026-05-01'),(11,6,20,'Mayur','2026-05-10'),(12,3,2,'Priya','2026-06-01');`);
+        db.run(`INSERT INTO b5_customers VALUES (1,'Aarav','Ahmedabad','Gold'),(2,'Meera','Surat','Silver'),(3,'Rohit','Mumbai','Gold'),(4,'Priya','Delhi','Platinum'),(5,'Yash','Pune','Silver'),(6,'Sneha','Bangalore','Gold'),(7,'Karan','Chennai','Platinum'),(8,'Disha','Surat','Silver'),(9,'Vishal','Mumbai','Gold'),(10,'Nisha','Ahmedabad','Silver');`);
+        db.run(`INSERT INTO b5_accounts VALUES (1,1,'Savings',45000),(2,1,'FD',200000),(3,2,'Savings',12000),(4,3,'Current',850000),(5,4,'Savings',67000),(6,5,'Savings',23000),(7,6,'FD',300000),(8,7,'Current',1200000),(9,8,'Savings',9000),(10,9,'Savings',55000);`);
+        db.run(`INSERT INTO b5_txn VALUES (1,1,5000,'Credit','2026-01-10'),(2,1,2000,'Debit','2026-01-15'),(3,2,10000,'Credit','2026-02-01'),(4,3,3000,'Debit','2026-02-10'),(5,4,50000,'Credit','2026-03-01'),(6,5,1000,'Debit','2026-03-05'),(7,6,8000,'Credit','2026-04-01'),(8,7,100000,'Credit','2026-04-10'),(9,8,500,'Debit','2026-05-01'),(10,9,4000,'Credit','2026-05-15');`);
+        db.run(`INSERT INTO b6_sup VALUES (1,'TechParts Inc','India',5),(2,'GlobalSupply','USA',4),(3,'FastDeliver','China',3),(4,'QualityGoods','Germany',5),(5,'EcoSupply','India',4);`);
+        db.run(`INSERT INTO b6_inv VALUES (1,'CPU',100,8000,1),(2,'RAM',200,3500,2),(3,'SSD',150,5000,1),(4,'Monitor',80,12000,4),(5,'Keyboard',300,1200,3),(6,'Mouse',400,800,3),(7,'UPS',60,4000,5),(8,'Cable',1000,200,2),(9,'HDD',120,4500,1),(10,'Fan',500,600,5);`);
+        db.run(`INSERT INTO b7_emp VALUES (1,'Aarav','Engineering',500000),(2,'Rohit','Engineering',600000),(3,'Priya','Sales',400000),(4,'Disha','Sales',350000),(5,'Yash','Finance',450000),(6,'Vishal','Finance',480000);`);
+        db.run(`INSERT INTO b7_region VALUES (1,'North','Rahul'),(2,'South','Meera'),(3,'East','Karan'),(4,'West','Sneha');`);
+        db.run(`INSERT INTO b7_sales VALUES (1,1,'North',120000,'Jan'),(2,1,'North',150000,'Feb'),(3,2,'South',200000,'Jan'),(4,3,'East',90000,'Feb'),(5,3,'East',110000,'Mar'),(6,4,'West',130000,'Jan'),(7,5,'North',80000,'Mar'),(8,6,'South',160000,'Feb'),(9,2,'North',95000,'Mar'),(10,4,'West',140000,'Mar'),(11,1,'South',110000,'Apr'),(12,5,'East',75000,'Apr');`);
+        db.run(`INSERT INTO b8_staff VALUES (1,'Aarav','Eng','Senior',90000),(2,'Meera','HR','Junior',42000),(3,'Rohit','Eng','Lead',110000),(4,'Priya','Sales','Senior',65000),(5,'Yash','Fin','Mid',58000),(6,'Sneha','HR','Mid',48000),(7,'Karan','Eng','Lead',120000),(8,'Disha','Sales','Junior',46000),(9,'Vishal','Fin','Senior',72000),(10,'Nisha','Eng','Senior',95000);`);
+        db.run(`INSERT INTO b8_proj VALUES (1,'AppDev','Eng',500000,'Active'),(2,'HRSystem','HR',200000,'Done'),(3,'SalesPortal','Sales',300000,'Active'),(4,'FinDash','Fin',400000,'On Hold'),(5,'CloudMigrate','Eng',800000,'Active');`);
+        db.run(`INSERT INTO b8_task VALUES (1,1,1,'Design DB',1),(2,1,3,'Build API',0),(3,1,7,'Code Review',1),(4,2,2,'Requirements',1),(5,2,6,'Testing',1),(6,3,4,'Demo Prep',0),(7,3,8,'Client Call',1),(8,4,5,'Forecast',0),(9,5,7,'Infra Setup',1),(10,5,10,'Deploy',0),(11,5,1,'Monitoring',0),(12,3,4,'Report',1);`);
+        db.run(`INSERT INTO b9_univ VALUES (1,'IIT Gandhinagar','Gandhinagar',3),(2,'NIRMA University','Ahmedabad',8),(3,'GEC Patan','Patan',25),(4,'DAIICT','Gandhinagar',15),(5,'GTU','Ahmedabad',40);`);
+        db.run(`INSERT INTO b9_prof VALUES (1,'Dr.Shah','CSE',3,85000),(2,'Dr.Patel','CSE',2,95000),(3,'Dr.Joshi','ECE',1,105000),(4,'Dr.Mehta','Mech',3,78000),(5,'Dr.Trivedi','CSE',3,82000),(6,'Dr.Rao','CSE',1,120000),(7,'Dr.Kumar','Mech',2,88000),(8,'Dr.Singh','ECE',4,75000);`);
+        db.run(`INSERT INTO b9_course VALUES (1,'DBMS','CSE',1,4),(2,'OS','CSE',2,3),(3,'CN','CSE',5,3),(4,'Circuits','ECE',3,4),(5,'Thermodynamics','Mech',4,3),(6,'DAA','CSE',1,4),(7,'ML','CSE',2,3),(8,'VLSI','ECE',8,4);`);
+        db.run(`INSERT INTO b9_student VALUES (1,'Mayur',3,8.5,3),(2,'Priya',2,9.1,2),(3,'Rohit',1,8.9,4),(4,'Sneha',3,7.8,2),(5,'Yash',4,8.2,3),(6,'Disha',3,9.0,3),(7,'Karan',5,7.5,1),(8,'Nisha',2,8.7,2),(9,'Vivek',1,9.3,3),(10,'Anjali',4,8.4,2);`);
+        db.run(`INSERT INTO b9_grade VALUES (1,1,1,88),(2,1,6,92),(3,2,2,95),(4,2,7,89),(5,3,6,91),(6,4,1,82),(7,4,3,78),(8,5,6,85),(9,6,1,90),(10,7,2,88),(11,8,8,76),(12,9,6,94),(13,10,1,87),(14,10,3,91);`);
+        db.run(`INSERT INTO b10_company VALUES (1,'TechCorp','IT','India',5000000),(2,'FinBank','Finance','USA',12000000),(3,'MedPlus','Healthcare','India',3000000),(4,'AutoDrive','Automotive','Germany',8000000),(5,'EduTech','Education','India',1500000);`);
+        db.run(`INSERT INTO b10_dept VALUES (1,'Engineering',1,'Karan',2000000),(2,'HR',1,'Meera',500000),(3,'Finance',2,'Yash',1500000),(4,'Research',2,'Vishal',2500000),(5,'Medical',3,'Nisha',1200000),(6,'Design',4,'Priya',800000),(7,'Curriculum',5,'Disha',400000),(8,'Sales',1,'Rohit',900000),(9,'IT',3,'Aarav',600000),(10,'Marketing',5,'Sneha',350000);`);
+        db.run(`INSERT INTO b10_emp VALUES (1,'Aarav',1,'Engineering',95000,6),(2,'Meera',1,'HR',55000,4),(3,'Rohit',1,'Sales',72000,8),(4,'Priya',4,'Design',68000,5),(5,'Yash',2,'Finance',88000,7),(6,'Sneha',5,'Marketing',52000,3),(7,'Karan',1,'Engineering',120000,10),(8,'Disha',5,'Curriculum',58000,4),(9,'Vishal',2,'Research',105000,9),(10,'Nisha',3,'Medical',92000,6),(11,'Vivek',4,'Research',87000,5),(12,'Anjali',3,'IT',63000,3),(13,'Hardik',1,'Engineering',78000,4),(14,'Bhumi',2,'Finance',74000,5),(15,'Fenil',4,'Design',61000,2);`);
+        db.run(`INSERT INTO b10_client VALUES (1,'GlobalRetail','USA','Platinum'),(2,'SmartHomes','India','Gold'),(3,'MegaBank','UK','Platinum'),(4,'AutoParts Co','Germany','Silver'),(5,'LearnFast','India','Gold'),(6,'HealthFirst','Canada','Gold'),(7,'DriveNow','Japan','Platinum'),(8,'EduWorld','India','Silver');`);
+        db.run(`INSERT INTO b10_proj VALUES (1,'CloudPlatform',1,5000000,'Active'),(2,'AIModels',1,3000000,'Active'),(3,'CoreBanking',2,8000000,'Done'),(4,'RiskEngine',2,4000000,'Active'),(5,'PatientPortal',3,2000000,'Active'),(6,'AutonomousDrive',4,12000000,'Active'),(7,'SkillUp',5,1000000,'Done'),(8,'DataLake',1,2500000,'On Hold'),(9,'HRPortal',1,800000,'Done'),(10,'ClaimSystem',3,1500000,'Active');`);
+        db.run(`INSERT INTO b10_contract VALUES (1,1,1,2000000,2024),(2,1,3,1500000,2025),(3,2,1,1200000,2024),(4,3,3,3000000,2023),(5,4,4,1800000,2025),(6,5,6,900000,2024),(7,6,7,5000000,2025),(8,7,5,500000,2023),(9,8,2,1100000,2025),(10,9,2,400000,2024),(11,10,6,700000,2025),(12,2,8,800000,2024);`);
+        db.run(`INSERT INTO b10_product VALUES (1,'CloudStorage',1,'SaaS',5000),(2,'AIAssistant',1,'AI',12000),(3,'LoanKit',2,'Finance',8000),(4,'RiskMonitor',2,'Finance',15000),(5,'HealthDash',3,'Health',3000),(6,'AutoPilot',4,'Auto',50000),(7,'CourseLib',5,'Education',2000),(8,'DataStream',1,'Data',9000),(9,'HRTool',1,'HR',4000),(10,'ClaimAuto',3,'Health',6000);`);
+        db.run(`INSERT INTO b10_sale VALUES (1,1,1,10,'2024-03-01'),(2,2,1,5,'2024-04-01'),(3,3,3,3,'2023-06-01'),(4,4,4,2,'2025-01-01'),(5,5,6,8,'2024-07-01'),(6,6,7,1,'2025-02-01'),(7,7,5,20,'2023-11-01'),(8,8,2,6,'2025-03-01'),(9,9,2,15,'2024-08-01'),(10,10,6,4,'2025-01-15'),(11,1,3,12,'2025-04-01'),(12,2,8,3,'2024-10-01');`);
+        db.run(`INSERT INTO b10_office VALUES ('Ahmedabad','India',1,120),('Mumbai','India',1,80),('New York','USA',2,200),('London','UK',2,150),('Berlin','Germany',4,90),('Bangalore','India',3,70),('Delhi','India',5,45),('Tokyo','Japan',4,60),('Toronto','Canada',3,35),('Ahmedabad','India',5,30);`);
+        db.run(`INSERT INTO b10_award VALUES (1,1,'Best Coder',2024,10000),(2,7,'Employee of Year',2024,25000),(3,9,'Innovator',2024,20000),(4,3,'Top Sales',2023,15000),(5,5,'Finance Star',2024,12000),(6,10,'Medical Hero',2024,18000),(7,2,'HR Champion',2023,8000),(8,4,'Design Star',2025,10000),(9,11,'Research Star',2025,22000),(10,13,'Rising Star',2025,9000);`);
         db.run(`INSERT INTO questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_option, marks) VALUES
           -- Level 1 (25 Easy Questions)
           (1, 'What does DBMS stand for?', 'Database Management System', 'Data Backup Management System', 'Digital Base Mapping System', 'Database Modeling Software', 'A', 1),
@@ -986,6 +1398,14 @@
       activeQuizId = quizId;
       const quizRes = db.exec("SELECT level_no, title FROM quizzes WHERE quiz_id = ?", [quizId]);
       const [levelNo, title] = quizRes[0].values[0];
+
+      // Level 6 = Master Boss Level — redirect to boss UI
+      if (levelNo === 6) {
+        document.getElementById("dashboard-section").classList.add("hidden");
+        document.getElementById("quiz-section").classList.add("hidden");
+        startBossLevel();
+        return;
+      }
       document.getElementById("active-quiz-title").textContent = title;
 
       if (levelNo === 5) {
@@ -1119,6 +1539,7 @@
     function backToDashboard() {
       document.getElementById("quiz-section").classList.add("hidden");
       document.getElementById("result-section").classList.add("hidden");
+      document.getElementById("boss-section").classList.add("hidden");
       document.getElementById("dashboard-section").classList.remove("hidden");
       loadLeaderboard();
       loadHistory();
