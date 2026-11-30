@@ -259,8 +259,9 @@
       </form>
 
       <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
         <label>Student Type</label>
-        <select id="reg-type" onchange="toggleD2dHelper()">
+        <select id="reg-type" onchange="toggleD2dHelper(); resetEnrollVerify();">
           <option value="REGULAR">Regular (250220131001 – 250220131154)</option>
           <option value="D2D">D2D (26022013xxxx)</option>
         </select>
@@ -282,15 +283,24 @@
           </select>
         </div>
 
+        <!-- Step 1: Enrollment check -->
         <label>12-Digit Enrollment No. (Primary Key)</label>
-        <input type="text" id="reg-roll" maxlength="12" placeholder="e.g. 250220131005" required />
-        <label>First Name</label>
-        <input type="text" id="reg-name" placeholder="e.g. Mayur (first name only)" required />
-        <label>Email</label>
-        <input type="email" id="reg-email" placeholder="e.g. aarav@gecpatan.ac.in" required />
-        <label>Password</label>
-        <input type="password" id="reg-pass" placeholder="Create password" required />
-        <button type="submit">Create Account</button>
+        <div style="display:flex; gap:8px; margin-bottom:14px;">
+          <input type="text" id="reg-roll" maxlength="12" placeholder="e.g. 250220131001" style="margin-bottom:0; flex:1;" oninput="resetEnrollVerify()" required />
+          <button type="button" onclick="verifyEnrollment()">Verify</button>
+        </div>
+        <div id="enroll-verify-msg" class="hidden" style="margin-bottom:12px; padding:9px 13px; border-radius:9px; font-size:0.9rem;"></div>
+
+        <!-- Step 2: revealed after enrollment verified -->
+        <div id="reg-step2" class="hidden">
+          <label>First Name <span style="color:var(--muted); font-size:0.8rem;">(first name only — surname ignored, any case accepted)</span></label>
+          <input type="text" id="reg-name" placeholder="e.g. Mayur or mayur solanki (surname ignored)" required />
+          <label>Email</label>
+          <input type="email" id="reg-email" placeholder="e.g. mayur@gecpatan.ac.in" required />
+          <label>Password</label>
+          <input type="password" id="reg-pass" placeholder="Create password" required />
+          <button type="submit">Create Account</button>
+        </div>
       </form>
     </section>
 
@@ -705,6 +715,50 @@
       }
     }
 
+    function extractFirstName(input) {
+      // Take only the first word (before any space), strip non-alpha chars
+      return input.trim().split(/\s+/)[0].replace(/[^a-zA-Z]/g, "");
+    }
+
+    function resetEnrollVerify() {
+      document.getElementById("reg-step2").classList.add("hidden");
+      const msg = document.getElementById("enroll-verify-msg");
+      msg.classList.add("hidden");
+      msg.textContent = "";
+    }
+
+    function verifyEnrollment() {
+      const type = document.getElementById("reg-type").value;
+      const enroll = document.getElementById("reg-roll").value.trim();
+      const msg = document.getElementById("enroll-verify-msg");
+      msg.classList.remove("hidden");
+      document.getElementById("reg-step2").classList.add("hidden");
+
+      const valErr = validateEnrollment(enroll, type);
+      if (valErr) {
+        msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
+        msg.textContent = valErr;
+        return;
+      }
+      // Check if already registered
+      const existing = db.exec("SELECT 1 FROM students WHERE enrollment_no = ? LIMIT 1", [enroll]);
+      if (existing.length && existing[0].values.length) {
+        msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
+        msg.textContent = "This Enrollment No. is already registered. Please login instead.";
+        return;
+      }
+      // Check in allowed_students
+      const allowed = db.exec("SELECT first_name FROM allowed_students WHERE enrollment_no = ? LIMIT 1", [enroll]);
+      if (!allowed.length || !allowed[0].values.length) {
+        msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
+        msg.textContent = "Enrollment No. not found in class records. Contact your professor.";
+        return;
+      }
+      msg.style.cssText = "background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#86efac;";
+      msg.textContent = "✓ Enrollment No. verified! Now enter your first name to confirm identity.";
+      document.getElementById("reg-step2").classList.remove("hidden");
+    }
+
     function toggleD2dHelper() {
       const type = document.getElementById("reg-type").value;
       document.getElementById("d2d-helper").classList.toggle("hidden", type !== "D2D");
@@ -751,26 +805,23 @@
       e.preventDefault();
       const type = document.getElementById("reg-type").value;
       const enroll = document.getElementById("reg-roll").value.trim();
-      const firstName = document.getElementById("reg-name").value.trim();
+      // Extract first word only, strip non-alpha — ignore surname
+      const firstName = extractFirstName(document.getElementById("reg-name").value);
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const pass = document.getElementById("reg-pass").value;
 
-      const err = validateEnrollment(enroll, type);
-      if (err) { showAuthError(err); return; }
+      if (!firstName) { showAuthError("Please enter a valid first name."); return; }
 
-      // Verify enrollment_no + first_name against allowed_students
+      const valErr = validateEnrollment(enroll, type);
+      if (valErr) { showAuthError(valErr); return; }
+
+      // Case-insensitive FIRST-word-only match against allowed_students
       const allowed = db.exec(
         "SELECT 1 FROM allowed_students WHERE enrollment_no = ? AND LOWER(first_name) = LOWER(?) LIMIT 1",
         [enroll, firstName]
       );
       if (!allowed.length || !allowed[0].values.length) {
-        showAuthError("Enrollment No. and First Name do not match our class records. Please check and try again.");
-        return;
-      }
-      // Check already registered
-      const existing = db.exec("SELECT 1 FROM students WHERE enrollment_no = ? LIMIT 1", [enroll]);
-      if (existing.length && existing[0].values.length) {
-        showAuthError("This Enrollment No. is already registered. Please login.");
+        showAuthError("First name does not match our class records for this Enrollment No. (any case accepted — check spelling).");
         return;
       }
       try {
