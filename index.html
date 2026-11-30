@@ -185,7 +185,6 @@
       <div class="preset-bar">
         <button class="secondary" onclick="runPreset('SELECT enrollment_no, student_type, full_name, email FROM students;')">Show Students</button>
         <button class="secondary" onclick="runPreset('SELECT * FROM quizzes;')">Show Quizzes</button>
-        <button class="secondary" onclick="runPreset('SELECT question_id, quiz_id, question_text, correct_option FROM questions;')">Show Questions</button>
         <button class="secondary" onclick="runPreset('SELECT a.attempt_id, a.enrollment_no, q.title, a.score, a.total_marks, a.status, a.attempted_at FROM attempts a JOIN quizzes q ON a.quiz_id = q.quiz_id ORDER BY a.attempt_id DESC;')">Show Attempts</button>
       </div>
       <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
@@ -571,6 +570,12 @@
       outEl.innerHTML = "";
       try {
         const query = document.getElementById("sql-input").value.trim();
+        const enroll = localStorage.getItem(SESSION_KEY);
+        if (/\bquestions\b/i.test(query) && (!enroll || !hasPassedQuiz(enroll, 1))) {
+          errEl.textContent = "Access Denied: You must pass Level 1 before viewing or querying questions.";
+          errEl.classList.remove("hidden");
+          return;
+        }
         const results = db.exec(query);
         saveDb();
         if (results.length === 0) {
