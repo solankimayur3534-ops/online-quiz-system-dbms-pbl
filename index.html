@@ -284,8 +284,8 @@
 
         <label>12-Digit Enrollment No. (Primary Key)</label>
         <input type="text" id="reg-roll" maxlength="12" placeholder="e.g. 250220131005" required />
-        <label>Full Name</label>
-        <input type="text" id="reg-name" placeholder="e.g. Aarav Patel" required />
+        <label>First Name</label>
+        <input type="text" id="reg-name" placeholder="e.g. Mayur (first name only)" required />
         <label>Email</label>
         <input type="email" id="reg-email" placeholder="e.g. aarav@gecpatan.ac.in" required />
         <label>Password</label>
@@ -333,18 +333,12 @@
     </section>
 
     <footer>
-      <strong>Online Quiz System</strong> • DBMS PBL Activity No. 3 • GEC Patan (CSE)<br/>
-      <div class="footer-links">
-        <a href="https://github.com/solankimayur3534-ops/online-quiz-system-dbms-pbl" target="_blank">GitHub</a>
-        <a href="https://tidbcloud.com" target="_blank">TiDB Cloud</a>
-        <a href="https://vercel.com" target="_blank">Hosted on Vercel</a>
-      </div>
-      <div style="margin-top:8px; opacity:0.5;">Made with ❤️ by Mayur Solanki • 2026</div>
+      <strong>Online Quiz System</strong> &nbsp;•&nbsp; DBMS PBL Activity No. 3 &nbsp;•&nbsp; GEC Patan (CSE)
     </footer>
   </div>
 
   <script>
-    const DB_STORAGE_KEY = "oqs_sqlite_db_v3_b64";
+    const DB_STORAGE_KEY = "oqs_sqlite_db_v4_b64";
     const SESSION_KEY = "oqs_current_enrollment";
     let db = null;
     let activeQuizId = null;
@@ -354,10 +348,15 @@
       CREATE TABLE IF NOT EXISTS students (
         enrollment_no TEXT PRIMARY KEY CHECK (length(enrollment_no) = 12 AND enrollment_no != '000000000000'),
         student_type  TEXT NOT NULL CHECK (student_type IN ('REGULAR', 'D2D')),
-        full_name     TEXT NOT NULL,
+        first_name    TEXT NOT NULL,
         email         TEXT NOT NULL UNIQUE,
         password      TEXT NOT NULL,
         created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE IF NOT EXISTS allowed_students (
+        enrollment_no TEXT PRIMARY KEY,
+        first_name    TEXT NOT NULL,
+        student_type  TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS quizzes (
         quiz_id     INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -427,6 +426,66 @@
       } else {
         db = new SQL.Database();
         db.run(SCHEMA_AND_SEED);
+
+        // Seed allowed students (pre-approved class list — not user-accessible)
+        db.run(`INSERT OR IGNORE INTO allowed_students (enrollment_no, first_name, student_type) VALUES
+          ('250220131001','Mayur','REGULAR'),('250220131002','Rahul','REGULAR'),('250220131003','Priya','REGULAR'),
+          ('250220131004','Amit','REGULAR'),('250220131005','Sneha','REGULAR'),('250220131006','Ravi','REGULAR'),
+          ('250220131007','Pooja','REGULAR'),('250220131008','Yash','REGULAR'),('250220131009','Nisha','REGULAR'),
+          ('250220131010','Harsh','REGULAR'),('250220131011','Kavya','REGULAR'),('250220131012','Rohit','REGULAR'),
+          ('250220131013','Deepa','REGULAR'),('250220131014','Nikhil','REGULAR'),('250220131015','Tanvi','REGULAR'),
+          ('250220131016','Karan','REGULAR'),('250220131017','Disha','REGULAR'),('250220131018','Vivek','REGULAR'),
+          ('250220131019','Anjali','REGULAR'),('250220131020','Sagar','REGULAR'),('250220131021','Meera','REGULAR'),
+          ('250220131022','Pranav','REGULAR'),('250220131023','Swati','REGULAR'),('250220131024','Kunal','REGULAR'),
+          ('250220131025','Riya','REGULAR'),('250220131026','Gaurav','REGULAR'),('250220131027','Shruti','REGULAR'),
+          ('250220131028','Mohit','REGULAR'),('250220131029','Neha','REGULAR'),('250220131030','Arjun','REGULAR'),
+          ('250220131031','Payal','REGULAR'),('250220131032','Vishal','REGULAR'),('250220131033','Komal','REGULAR'),
+          ('250220131034','Dhruv','REGULAR'),('250220131035','Simran','REGULAR'),('250220131036','Akash','REGULAR'),
+          ('250220131037','Jyoti','REGULAR'),('250220131038','Sachin','REGULAR'),('250220131039','Diksha','REGULAR'),
+          ('250220131040','Tushar','REGULAR'),('250220131041','Bhumi','REGULAR'),('250220131042','Nilesh','REGULAR'),
+          ('250220131043','Urvi','REGULAR'),('250220131044','Jay','REGULAR'),('250220131045','Hetal','REGULAR'),
+          ('250220131046','Vatsal','REGULAR'),('250220131047','Riddhi','REGULAR'),('250220131048','Manan','REGULAR'),
+          ('250220131049','Foram','REGULAR'),('250220131050','Krunal','REGULAR'),('250220131051','Nidhi','REGULAR'),
+          ('250220131052','Parth','REGULAR'),('250220131053','Dhruti','REGULAR'),('250220131054','Tejas','REGULAR'),
+          ('250220131055','Khushi','REGULAR'),('250220131056','Abhishek','REGULAR'),('250220131057','Mansi','REGULAR'),
+          ('250220131058','Chirag','REGULAR'),('250220131059','Roshni','REGULAR'),('250220131060','Neel','REGULAR'),
+          ('250220131061','Palak','REGULAR'),('250220131062','Prem','REGULAR'),('250220131063','Hina','REGULAR'),
+          ('250220131064','Viral','REGULAR'),('250220131065','Minal','REGULAR'),('250220131066','Jignesh','REGULAR'),
+          ('250220131067','Heena','REGULAR'),('250220131068','Darshan','REGULAR'),('250220131069','Vinita','REGULAR'),
+          ('250220131070','Sumit','REGULAR'),('250220131071','Alpa','REGULAR'),('250220131072','Rushabh','REGULAR'),
+          ('250220131073','Hiral','REGULAR'),('250220131074','Deval','REGULAR'),('250220131075','Rajan','REGULAR'),
+          ('250220131076','Bhavna','REGULAR'),('250220131077','Sohil','REGULAR'),('250220131078','Zalak','REGULAR'),
+          ('250220131079','Nayan','REGULAR'),('250220131080','Prachi','REGULAR'),('250220131081','Vidhi','REGULAR'),
+          ('250220131082','Hitesh','REGULAR'),('250220131083','Trisha','REGULAR'),('250220131084','Yagna','REGULAR'),
+          ('250220131085','Mittal','REGULAR'),('250220131086','Hardik','REGULAR'),('250220131087','Vipul','REGULAR'),
+          ('250220131088','Mita','REGULAR'),('250220131089','Darpan','REGULAR'),('250220131090','Renu','REGULAR'),
+          ('250220131091','Sajal','REGULAR'),('250220131092','Poojal','REGULAR'),('250220131093','Fenil','REGULAR'),
+          ('250220131094','Vaishnavi','REGULAR'),('250220131095','Bharat','REGULAR'),('250220131096','Jalpa','REGULAR'),
+          ('250220131097','Chintan','REGULAR'),('250220131098','Foram','REGULAR'),('250220131099','Punit','REGULAR'),
+          ('250220131100','Dhruvil','REGULAR'),('250220131101','Kratika','REGULAR'),('250220131102','Hemant','REGULAR'),
+          ('250220131103','Dixita','REGULAR'),('250220131104','Ankur','REGULAR'),('250220131105','Charu','REGULAR'),
+          ('250220131106','Gaurang','REGULAR'),('250220131107','Niti','REGULAR'),('250220131108','Sandip','REGULAR'),
+          ('250220131109','Sejal','REGULAR'),('250220131110','Keyur','REGULAR'),('250220131111','Aarti','REGULAR'),
+          ('250220131112','Jainil','REGULAR'),('250220131113','Laxmi','REGULAR'),('250220131114','Mahesh','REGULAR'),
+          ('250220131115','Niti','REGULAR'),('250220131116','Manav','REGULAR'),('250220131117','Prinal','REGULAR'),
+          ('250220131118','Bhavesh','REGULAR'),('250220131119','Heli','REGULAR'),('250220131120','Rutvik','REGULAR'),
+          ('250220131121','Parag','REGULAR'),('250220131122','Sweta','REGULAR'),('250220131123','Aditya','REGULAR'),
+          ('250220131124','Chaitali','REGULAR'),('250220131125','Keval','REGULAR'),('250220131126','Hemangi','REGULAR'),
+          ('250220131127','Ruchit','REGULAR'),('250220131128','Reena','REGULAR'),('250220131129','Bhavin','REGULAR'),
+          ('250220131130','Minal','REGULAR'),('250220131131','Dhiren','REGULAR'),('250220131132','Parita','REGULAR'),
+          ('250220131133','Nirav','REGULAR'),('250220131134','Foram','REGULAR'),('250220131135','Hiren','REGULAR'),
+          ('250220131136','Ankita','REGULAR'),('250220131137','Manthan','REGULAR'),('250220131138','Bhavika','REGULAR'),
+          ('250220131139','Jeet','REGULAR'),('250220131140','Mitali','REGULAR'),('250220131141','Viren','REGULAR'),
+          ('250220131142','Harshal','REGULAR'),('250220131143','Foram','REGULAR'),('250220131144','Neeraj','REGULAR'),
+          ('250220131145','Tanisha','REGULAR'),('250220131146','Krutin','REGULAR'),('250220131147','Bhumi','REGULAR'),
+          ('250220131148','Faisal','REGULAR'),('250220131149','Zarna','REGULAR'),('250220131150','Jaimin','REGULAR'),
+          ('250220131151','Palak','REGULAR'),('250220131152','Lokesh','REGULAR'),('250220131153','Urvashi','REGULAR'),
+          ('250220131154','Keval','REGULAR'),
+          ('260220130001','Viral','D2D'),('260220130002','Disha','D2D'),('260220130003','Nikhil','D2D'),
+          ('260220130004','Priya','D2D'),('260220130005','Rajan','D2D'),('260220130006','Sejal','D2D'),
+          ('260220130007','Bhavesh','D2D'),('260220130008','Hetal','D2D'),('260220130009','Manthan','D2D'),
+          ('260220130010','Foram','D2D');`);
+
         db.run(`INSERT INTO quizzes (quiz_id, level_no, title, subject, description, total_marks, pass_marks) VALUES
           (1, 1, 'Level 1: DBMS Basics (Easy)', 'DBMS', '25 foundational questions on RDBMS, keys, and basic SQL.', 25, 13),
           (2, 2, 'Level 2: SQL Queries & Joins', 'DBMS', '25 questions on SELECT, JOIN, GROUP BY, HAVING, and subqueries.', 25, 13),
@@ -549,10 +608,10 @@
 
       const currentEnroll = localStorage.getItem(SESSION_KEY);
       if (currentEnroll) {
-        const res = db.exec("SELECT enrollment_no, student_type, full_name FROM students WHERE enrollment_no = ?", [currentEnroll]);
+        const res = db.exec("SELECT enrollment_no, student_type, first_name FROM students WHERE enrollment_no = ?", [currentEnroll]);
         if (res.length && res[0].values.length) {
-          const [enrollment_no, student_type, full_name] = res[0].values[0];
-          enterDashboard({ enrollment_no, student_type, full_name });
+          const [enrollment_no, student_type, first_name] = res[0].values[0];
+          enterDashboard({ enrollment_no, student_type, first_name });
         }
       }
     }
@@ -617,8 +676,12 @@
       try {
         const query = document.getElementById("sql-input").value.trim();
         const enroll = localStorage.getItem(SESSION_KEY);
-        if (/\bquestions\b/i.test(query) && (!enroll || !hasPassedQuiz(enroll, 1))) {
-          errEl.textContent = "Access Denied: You must pass Level 1 before viewing or querying questions.";
+        if (/\b(allowed_students|questions)\b/i.test(query)) {
+          if (!enroll || !hasPassedQuiz(enroll, 1)) {
+            errEl.textContent = "Access Denied: You must pass Level 1 before querying this table.";
+          } else if (/\ballowed_students\b/i.test(query)) {
+            errEl.textContent = "Access Denied: The allowed_students table is restricted.";
+          }
           errEl.classList.remove("hidden");
           return;
         }
@@ -672,41 +735,54 @@
       const enroll = document.getElementById("login-id").value.trim();
       const pass = document.getElementById("login-pass").value;
       const res = db.exec(
-        "SELECT enrollment_no, student_type, full_name FROM students WHERE enrollment_no = ? AND password = ?",
+        "SELECT enrollment_no, student_type, first_name FROM students WHERE enrollment_no = ? AND password = ?",
         [enroll, pass]
       );
       if (!res.length || !res[0].values.length) {
         showAuthError("Invalid Enrollment No. or password.");
         return;
       }
-      const [enrollment_no, student_type, full_name] = res[0].values[0];
+      const [enrollment_no, student_type, first_name] = res[0].values[0];
       localStorage.setItem(SESSION_KEY, enrollment_no);
-      enterDashboard({ enrollment_no, student_type, full_name });
+      enterDashboard({ enrollment_no, student_type, first_name });
     }
 
     function handleRegister(e) {
       e.preventDefault();
       const type = document.getElementById("reg-type").value;
       const enroll = document.getElementById("reg-roll").value.trim();
-      const name = document.getElementById("reg-name").value.trim();
+      const firstName = document.getElementById("reg-name").value.trim();
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const pass = document.getElementById("reg-pass").value;
 
       const err = validateEnrollment(enroll, type);
-      if (err) {
-        showAuthError(err);
+      if (err) { showAuthError(err); return; }
+
+      // Verify enrollment_no + first_name against allowed_students
+      const allowed = db.exec(
+        "SELECT 1 FROM allowed_students WHERE enrollment_no = ? AND LOWER(first_name) = LOWER(?) LIMIT 1",
+        [enroll, firstName]
+      );
+      if (!allowed.length || !allowed[0].values.length) {
+        showAuthError("Enrollment No. and First Name do not match our class records. Please check and try again.");
+        return;
+      }
+      // Check already registered
+      const existing = db.exec("SELECT 1 FROM students WHERE enrollment_no = ? LIMIT 1", [enroll]);
+      if (existing.length && existing[0].values.length) {
+        showAuthError("This Enrollment No. is already registered. Please login.");
         return;
       }
       try {
         db.run(
-          "INSERT INTO students (enrollment_no, student_type, full_name, email, password) VALUES (?, ?, ?, ?, ?)",
-          [enroll, type, name, email, pass]
+          "INSERT INTO students (enrollment_no, student_type, first_name, email, password) VALUES (?, ?, ?, ?, ?)",
+          [enroll, type, firstName, email, pass]
         );
         saveDb();
         localStorage.setItem(SESSION_KEY, enroll);
-        enterDashboard({ enrollment_no: enroll, student_type: type, full_name: name });
+        enterDashboard({ enrollment_no: enroll, student_type: type, first_name: firstName });
       } catch (sqlErr) {
-        showAuthError("Enrollment No. or Email already registered.");
+        showAuthError("Email already registered with another account.");
       }
     }
 
@@ -725,7 +801,8 @@
       document.getElementById("result-section").classList.add("hidden");
       document.getElementById("dashboard-section").classList.remove("hidden");
       document.getElementById("user-bar").classList.remove("hidden");
-      document.getElementById("user-name").textContent = `${student.full_name} (${student.enrollment_no} • ${student.student_type})`;
+      const name = student.first_name || student.full_name || "";
+      document.getElementById("user-name").textContent = `${name} (${student.enrollment_no} • ${student.student_type})`;
       loadQuizzes();
       loadLeaderboard();
       loadHistory();
