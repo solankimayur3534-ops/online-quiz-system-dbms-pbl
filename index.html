@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Quiz System | GEC Patan CSE - DBMS PBL</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.35rem; }
+    .badge {
+      font-size: 0.75rem;
+      background: #1d4ed8;
+      color: #dbeafe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
+    .notice-banner {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid var(--warning);
+      color: #fde68a;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 0.9rem;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .hidden { display: none !important; }
+    h2 { margin-bottom: 16px; font-size: 1.2rem; }
+    label { display: block; margin-bottom: 6px; color: var(--muted); font-size: 0.9rem; }
+    input[type="text"], input[type="email"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+    }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 90px; }
+    button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    button:hover { background: var(--primary-hover); }
+    button.secondary {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    button.secondary:hover { background: #334155; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+    .error { color: #fca5a5; margin-bottom: 12px; font-size: 0.9rem; }
+    .quiz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .quiz-item {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .quiz-item p { color: var(--muted); font-size: 0.9rem; }
+    .question-block {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .question-block h3 { font-size: 1rem; margin-bottom: 10px; }
+    .option-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .option-label:hover { background: #1e293b; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .pass { color: var(--success); font-weight: 700; }
+    .fail { color: var(--danger); font-weight: 700; }
+    .level-pill {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #334155;
+      color: #f8fafc;
+    }
+    .demo-hint {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: #0f172a;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+    }
+    .preset-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .preset-bar button { font-size: 0.8rem; padding: 6px 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Online Quiz System <span class="badge">GEC Patan • CSE</span></h1>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <button class="secondary" onclick="toggleSqlConsole()">SQL Console</button>
+        <div id="user-bar" class="hidden">
+          <span id="user-name" style="margin-right: 10px; color: var(--muted); font-size:0.9rem;"></span>
+          <button class="secondary" onclick="logout()">Logout</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="notice-banner">
+      <strong>Notice (CSE Only — GEC Patan):</strong>
+      <strong>Enrollment No.</strong> is the <strong>Primary Key</strong> (12 digits, cannot be null or zero).
+      <strong>Regular:</strong> <code>250220131001</code> to <code>250220131154</code> (last 3 students 155–157 excluded).
+      <strong>D2D:</strong> <code>26022013xxxx</code> (select D2D 01, D2D 02, etc.).
+    </div>
+
+    <!-- Hidden-type SQL Console (Open to Everyone) -->
+    <section id="sql-console-section" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">SQL Query Console (In-Browser SQLite)</h2>
+        <button class="secondary" onclick="toggleSqlConsole()">Close</button>
+      </div>
+      <div class="preset-bar">
+        <button class="secondary" onclick="runPreset('SELECT enrollment_no, student_type, full_name, email FROM students;')">Show Students</button>
+        <button class="secondary" onclick="runPreset('SELECT * FROM quizzes;')">Show Quizzes</button>
+        <button class="secondary" onclick="runPreset('SELECT question_id, quiz_id, question_text, correct_option FROM questions;')">Show Questions</button>
+        <button class="secondary" onclick="runPreset('SELECT a.attempt_id, a.enrollment_no, q.title, a.score, a.total_marks, a.status, a.attempted_at FROM attempts a JOIN quizzes q ON a.quiz_id = q.quiz_id ORDER BY a.attempt_id DESC;')">Show Attempts</button>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:12px; align-items:center;">
+        <input type="text" id="friend-enroll" maxlength="12" placeholder="Enter friend's 12-digit Enrollment No. (e.g. 250220131001)" style="margin-bottom:0; flex:1;" />
+        <button class="secondary" onclick="lookupFriendMarks()">View Friend's Marks</button>
+      </div>
+      <textarea id="sql-input" placeholder="Enter any SQL query, e.g. SELECT * FROM students;">SELECT * FROM students;</textarea>
+      <button onclick="executeSql()">Run Query</button>
+      <div id="sql-error" class="error hidden" style="margin-top:12px;"></div>
+      <div id="sql-output" style="margin-top:16px; overflow-x:auto;"></div>
+    </section>
+
+    <!-- Auth Section -->
+    <section id="auth-section" class="card">
+      <div class="tabs">
+        <button id="tab-login" onclick="showAuthTab('login')">Student Login</button>
+        <button id="tab-register" class="secondary" onclick="showAuthTab('register')">Register</button>
+      </div>
+      <div id="auth-error" class="error hidden"></div>
+
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <label>12-Digit Enrollment No. (Primary Key)</label>
+        <input type="text" id="login-id" maxlength="12" placeholder="e.g. 250220131001" required />
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="Enter password" required />
+        <button type="submit">Login</button>
+        <div class="demo-hint">
+          Demo Regular Student: <strong>250220131001</strong> / <strong>student123</strong><br />
+          Demo D2D Student: <strong>260220130001</strong> / <strong>student123</strong>
+        </div>
+      </form>
+
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <label>Student Type</label>
+        <select id="reg-type" onchange="toggleD2dHelper()">
+          <option value="REGULAR">Regular (250220131001 – 250220131154)</option>
+          <option value="D2D">D2D (26022013xxxx)</option>
+        </select>
+
+        <div id="d2d-helper" class="hidden">
+          <label>Quick Select D2D Seat</label>
+          <select id="d2d-seat" onchange="applyD2dSeat()">
+            <option value="">-- Select D2D Seat --</option>
+            <option value="260220130001">D2D01 (260220130001)</option>
+            <option value="260220130002">D2D02 (260220130002)</option>
+            <option value="260220130003">D2D03 (260220130003)</option>
+            <option value="260220130004">D2D04 (260220130004)</option>
+            <option value="260220130005">D2D05 (260220130005)</option>
+            <option value="260220130006">D2D06 (260220130006)</option>
+            <option value="260220130007">D2D07 (260220130007)</option>
+            <option value="260220130008">D2D08 (260220130008)</option>
+            <option value="260220130009">D2D09 (260220130009)</option>
+            <option value="260220130010">D2D10 (260220130010)</option>
+          </select>
+        </div>
+
+        <label>12-Digit Enrollment No. (Primary Key)</label>
+        <input type="text" id="reg-roll" maxlength="12" placeholder="e.g. 250220131005" required />
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="e.g. Aarav Patel" required />
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="e.g. aarav@gecpatan.ac.in" required />
+        <label>Password</label>
+        <input type="password" id="reg-pass" placeholder="Create password" required />
+        <button type="submit">Create Account</button>
+      </form>
+    </section>
+
+    <!-- Dashboard Section -->
+    <section id="dashboard-section" class="hidden">
+      <div class="card">
+        <h2>Available Quizzes</h2>
+        <div id="quiz-list" class="quiz-grid"></div>
+      </div>
+
+      <div class="card">
+        <h2>Level-Wise Toppers (Levels 1–5)</h2>
+        <div id="level-toppers-container" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Overall Leaderboard (Top 25)</h2>
+        <div id="leaderboard-container" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h2>Your Score History</h2>
+        <div id="history-container" style="overflow-x:auto;"></div>
+      </div>
+    </section>
+
+    <!-- Quiz Taking Section -->
+    <section id="quiz-section" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h2 id="active-quiz-title" style="margin:0;"></h2>
+        <button class="secondary" onclick="backToDashboard()">Back</button>
+      </div>
+      <form id="quiz-form" onsubmit="submitQuiz(event)">
+        <div id="questions-container"></div>
+        <button type="submit">Submit Quiz</button>
+      </form>
+    </section>
+
+    <!-- Result Section -->
+    <section id="result-section" class="card hidden">
+      <h2>Automatic Result</h2>
+      <div id="result-summary" style="margin-bottom: 18px;"></div>
+      <div id="result-breakdown"></div>
+      <button style="margin-top: 16px;" onclick="backToDashboard()">Back to Dashboard</button>
+    </section>
+  </div>
+
+  <script>
+    const DB_STORAGE_KEY = "oqs_sqlite_db_v3_b64";
+    const SESSION_KEY = "oqs_current_enrollment";
+    let db = null;
+    let activeQuizId = null;
+
+    const SCHEMA_AND_SEED = `
+      PRAGMA foreign_keys = ON;
+      CREATE TABLE IF NOT EXISTS students (
+        enrollment_no TEXT PRIMARY KEY CHECK (length(enrollment_no) = 12 AND enrollment_no != '000000000000'),
+        student_type  TEXT NOT NULL CHECK (student_type IN ('REGULAR', 'D2D')),
+        full_name     TEXT NOT NULL,
+        email         TEXT NOT NULL UNIQUE,
+        password      TEXT NOT NULL,
+        created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      CREATE TABLE IF NOT EXISTS quizzes (
+        quiz_id     INTEGER PRIMARY KEY AUTOINCREMENT,
+        level_no    INTEGER NOT NULL,
+        title       TEXT NOT NULL,
+        subject     TEXT NOT NULL,
+        description TEXT,
+        total_marks INTEGER NOT NULL,
+        pass_marks  INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS questions (
+        question_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+        quiz_id        INTEGER NOT NULL,
+        question_text  TEXT NOT NULL,
+        option_a       TEXT NOT NULL,
+        option_b       TEXT NOT NULL,
+        option_c       TEXT NOT NULL,
+        option_d       TEXT NOT NULL,
+        correct_option TEXT NOT NULL,
+        marks          INTEGER NOT NULL DEFAULT 1,
+        FOREIGN KEY (quiz_id) REFERENCES quizzes(quiz_id)
+      );
+      CREATE TABLE IF NOT EXISTS attempts (
+        attempt_id    INTEGER PRIMARY KEY AUTOINCREMENT,
+        enrollment_no TEXT NOT NULL,
+        quiz_id       INTEGER NOT NULL,
+        score         INTEGER NOT NULL,
+        total_marks   INTEGER NOT NULL,
+        percentage    REAL NOT NULL,
+        status        TEXT NOT NULL,
+        is_first_try  INTEGER NOT NULL DEFAULT 1,
+        attempted_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (enrollment_no) REFERENCES students(enrollment_no),
+        FOREIGN KEY (quiz_id) REFERENCES quizzes(quiz_id)
+      );
+      CREATE TABLE IF NOT EXISTS cooldowns (
+        enrollment_no TEXT NOT NULL,
+        quiz_id       INTEGER NOT NULL,
+        unlock_at     INTEGER NOT NULL,
+        PRIMARY KEY (enrollment_no, quiz_id)
+      );
+      CREATE TABLE IF NOT EXISTS company_employees (
+        emp_id     INTEGER PRIMARY KEY,
+        emp_name   TEXT NOT NULL,
+        department TEXT NOT NULL,
+        salary     INTEGER NOT NULL
+      );
+    `;
+
+    function saveDb() {
+      const data = db.export();
+      let binary = "";
+      for (let i = 0; i < data.length; i++) binary += String.fromCharCode(data[i]);
+      localStorage.setItem(DB_STORAGE_KEY, btoa(binary));
+    }
+
+    async function initDatabase() {
+      const SQL = await initSqlJs({
+        locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
+      });
+      const saved = localStorage.getItem(DB_STORAGE_KEY);
+      if (saved) {
+        const binary = atob(saved);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        db = new SQL.Database(bytes);
+      } else {
+        db = new SQL.Database();
+        db.run(SCHEMA_AND_SEED);
+        db.run(`INSERT INTO quizzes (quiz_id, level_no, title, subject, description, total_marks, pass_marks) VALUES
+          (1, 1, 'Level 1: DBMS Basics (Easy)', 'DBMS', '25 foundational questions on RDBMS, keys, and basic SQL.', 25, 13),
+          (2, 2, 'Level 2: SQL Queries & Joins', 'DBMS', '25 questions on SELECT, JOIN, GROUP BY, HAVING, and subqueries.', 25, 13),
+          (3, 3, 'Level 3: Normalization & ER Model', 'DBMS', '25 questions on 1NF, 2NF, 3NF, BCNF, and ER diagrams.', 25, 13),
+          (4, 4, 'Level 4: Transactions & Indexing (Hard)', 'DBMS', '10 hard questions on ACID, schedules, locking, and B-Trees.', 10, 6),
+          (5, 5, 'Level 5: TryHackMe SQL Room (Query Challenge)', 'DBMS', 'Write a SQL query to extract the hidden flag from secret_flags!', 10, 10);`);
+        db.run(`INSERT INTO company_employees (emp_id, emp_name, department, salary) VALUES
+          (101, 'Rahul', 'Engineering', 55000),
+          (102, 'Priya', 'Engineering', 65000),
+          (103, 'Amit', 'HR', 45000),
+          (104, 'Sneha', 'Sales', 50000);`);
+        db.run(`INSERT INTO questions (quiz_id, question_text, option_a, option_b, option_c, option_d, correct_option, marks) VALUES
+          -- Level 1 (25 Easy Questions)
+          (1, 'What does DBMS stand for?', 'Database Management System', 'Data Backup Management System', 'Digital Base Mapping System', 'Database Modeling Software', 'A', 1),
+          (1, 'Which key uniquely identifies each row in a table?', 'Foreign Key', 'Primary Key', 'Alternate Key', 'Check Key', 'B', 1),
+          (1, 'Which SQL command is used to retrieve data from a database?', 'GET', 'FETCH', 'SELECT', 'OPEN', 'C', 1),
+          (1, 'Which SQL command is used to insert new data into a table?', 'ADD', 'INSERT INTO', 'UPDATE', 'CREATE', 'B', 1),
+          (1, 'Which SQL command is used to modify existing records?', 'MODIFY', 'CHANGE', 'UPDATE', 'ALTER', 'C', 1),
+          (1, 'Which SQL command removes all rows from a table without logging individual row deletions?', 'DELETE', 'DROP', 'TRUNCATE', 'REMOVE', 'C', 1),
+          (1, 'Which SQL command removes a table and its structure permanently?', 'DELETE', 'TRUNCATE', 'DROP', 'CLEAR', 'C', 1),
+          (1, 'What is a row in a relational database table also called?', 'Attribute', 'Tuple', 'Domain', 'Schema', 'B', 1),
+          (1, 'What is a column in a relational database table also called?', 'Tuple', 'Record', 'Attribute', 'Entity', 'C', 1),
+          (1, 'Which constraint ensures a column cannot have NULL values?', 'UNIQUE', 'NOT NULL', 'CHECK', 'DEFAULT', 'B', 1),
+          (1, 'Which constraint ensures all values in a column are different?', 'NOT NULL', 'UNIQUE', 'FOREIGN KEY', 'INDEX', 'B', 1),
+          (1, 'A foreign key in one table points to which key in another table?', 'Super Key', 'Primary Key', 'Check Constraint', 'None', 'B', 1),
+          (1, 'Which SQL keyword is used to sort the result-set?', 'SORT BY', 'ORDER BY', 'GROUP BY', 'ALIGN BY', 'B', 1),
+          (1, 'What is the default sorting order of ORDER BY?', 'DESC', 'ASC', 'RANDOM', 'NONE', 'B', 1),
+          (1, 'Which SQL keyword is used to return only different (unique) values?', 'UNIQUE', 'DIFFERENT', 'DISTINCT', 'SINGLE', 'C', 1),
+          (1, 'Which operator is used in a WHERE clause to search for a specified pattern?', 'BETWEEN', 'IN', 'LIKE', 'EXISTS', 'C', 1),
+          (1, 'Which wildcard in SQL LIKE represents zero or more characters?', '%', '_', '*', '?', 'A', 1),
+          (1, 'Which aggregate function returns the number of rows?', 'SUM()', 'TOTAL()', 'COUNT()', 'NUM()', 'C', 1),
+          (1, 'Which aggregate function returns the largest value of a column?', 'TOP()', 'HIGH()', 'MAX()', 'UPPER()', 'C', 1),
+          (1, 'Which SQL clause is used to group rows with the same values?', 'ORDER BY', 'GROUP BY', 'HAVING', 'WHERE', 'B', 1),
+          (1, 'Which language is used to define database structure (CREATE, ALTER, DROP)?', 'DML', 'DDL', 'DCL', 'TCL', 'B', 1),
+          (1, 'Which language includes INSERT, UPDATE, and DELETE?', 'DDL', 'DML', 'DCL', 'TCL', 'B', 1),
+          (1, 'Which command saves the current transaction permanently?', 'ROLLBACK', 'SAVEPOINT', 'COMMIT', 'GRANT', 'C', 1),
+          (1, 'Which command undoes the current uncommitted transaction?', 'COMMIT', 'ROLLBACK', 'REVOKE', 'DROP', 'B', 1),
+          (1, 'In an ER diagram, what shape represents an Entity?', 'Oval', 'Diamond', 'Rectangle', 'Triangle', 'C', 1),
+
+          -- Level 2 (10 SQL Queries & Joins)
+          (2, 'Which SQL clause filters groups created by GROUP BY?', 'WHERE', 'HAVING', 'ORDER BY', 'DISTINCT', 'B', 1),
+          (2, 'Which JOIN returns all rows from the left table and matched rows from the right?', 'INNER JOIN', 'RIGHT JOIN', 'LEFT JOIN', 'CROSS JOIN', 'C', 1),
+          (2, 'Which JOIN returns only matching rows from both tables?', 'INNER JOIN', 'LEFT JOIN', 'FULL JOIN', 'CROSS JOIN', 'A', 1),
+          (2, 'What does a CROSS JOIN produce?', 'Intersection', 'Cartesian Product', 'Union', 'Difference', 'B', 1),
+          (2, 'Which operator combines the result sets of two SELECT statements without duplicates?', 'UNION ALL', 'UNION', 'INTERSECT', 'JOIN', 'B', 1),
+          (2, 'Which keyword checks whether a subquery returns any rows?', 'IN', 'ANY', 'EXISTS', 'ALL', 'C', 1),
+          (2, 'Which SQL function returns the first non-null value in a list?', 'IFNULL()', 'COALESCE()', 'NVL()', 'ISNULL()', 'B', 1),
+          (2, 'Which clause limits the number of rows returned in SQLite/MySQL?', 'TOP', 'LIMIT', 'ROWNUM', 'FETCH', 'B', 1),
+          (2, 'Can a WHERE clause contain aggregate functions like COUNT()?', 'Yes', 'No, use HAVING', 'Only with JOIN', 'Only with ORDER BY', 'B', 1),
+          (2, 'Which subquery executes once for each row of the outer query?', 'Scalar Subquery', 'Correlated Subquery', 'Inline View', 'Nested Join', 'B', 1),
+          (2, 'Which JOIN returns all rows from both tables, matching where possible?', 'INNER JOIN', 'FULL OUTER JOIN', 'LEFT JOIN', 'CROSS JOIN', 'B', 1),
+          (2, 'Which SQL function converts a value to uppercase?', 'UPPER()', 'UCASE()', 'CAPS()', 'TO_UPPER()', 'A', 1),
+          (2, 'Which SQL function returns the length of a string?', 'SIZE()', 'LEN()', 'LENGTH()', 'COUNT()', 'C', 1),
+          (2, 'Which operator tests for NULL values?', 'IS NULL', '= NULL', '== NULL', 'NULL()', 'A', 1),
+          (2, 'Which clause is evaluated first in a SQL SELECT query?', 'SELECT', 'FROM', 'WHERE', 'ORDER BY', 'B', 1),
+          (2, 'Which operator returns true if a value matches any value in a list?', 'BETWEEN', 'IN', 'LIKE', 'AS', 'B', 1),
+          (2, 'Which keyword gives a temporary name to a table or column?', 'ALIAS', 'AS', 'RENAME', 'NAME', 'B', 1),
+          (2, 'Which aggregate function calculates the average value?', 'MEAN()', 'AVG()', 'MEDIAN()', 'SUM()', 'B', 1),
+          (2, 'Which operator checks if a value is within a range (inclusive)?', 'IN', 'RANGE', 'BETWEEN', 'WITHIN', 'C', 1),
+          (2, 'Which SQL statement is used to create a virtual table based on a query?', 'CREATE TABLE', 'CREATE VIEW', 'CREATE INDEX', 'CREATE SCHEMA', 'B', 1),
+          (2, 'What does UNION ALL do compared to UNION?', 'Removes duplicates', 'Keeps duplicates', 'Sorts descending', 'Joins columns', 'B', 1),
+          (2, 'Which function returns the current date and time in SQLite?', 'NOW()', 'CURRENT_TIMESTAMP', 'GETDATE()', 'SYSDATE()', 'B', 1),
+          (2, 'Which keyword is used to match all values returned by a subquery?', 'ANY', 'SOME', 'ALL', 'EXISTS', 'C', 1),
+          (2, 'A self-join is a join of a table with:', 'Another database', 'Itself', 'A view only', 'A temp table', 'B', 1),
+
+          -- Level 3 (10 Normalization & ER Model)
+          (3, 'Which normal form eliminates repeating groups and ensures atomic values?', '1NF', '2NF', '3NF', 'BCNF', 'A', 1),
+          (3, 'Which normal form eliminates partial dependencies?', '1NF', '2NF', '3NF', '4NF', 'B', 1),
+          (3, 'Which normal form eliminates transitive dependencies?', '1NF', '2NF', '3NF', 'BCNF', 'C', 1),
+          (3, 'In BCNF, for every non-trivial functional dependency X -> Y, X must be a:', 'Foreign Key', 'Super Key', 'Prime Attribute', 'Composite Key', 'B', 1),
+          (3, 'Which normal form deals with multi-valued dependencies?', '3NF', 'BCNF', '4NF', '5NF', 'C', 1),
+          (3, 'In an ER diagram, a weak entity is represented by a:', 'Single Rectangle', 'Double Rectangle', 'Double Oval', 'Dashed Diamond', 'B', 1),
+          (3, 'A derived attribute in an ER diagram is shown using a:', 'Solid Oval', 'Double Oval', 'Dashed Oval', 'Rectangle', 'C', 1),
+          (3, 'A minimal super key is called a:', 'Primary Key', 'Candidate Key', 'Foreign Key', 'Alternate Key', 'B', 1),
+          (3, 'Lossless-join decomposition ensures:', 'No spurious tuples', 'Faster queries', 'Smaller tables', 'No foreign keys', 'A', 1),
+          (3, 'Which dependency exists when A -> B and B -> C implies A -> C?', 'Partial', 'Transitive', 'Multivalued', 'Trivial', 'B', 1),
+          (3, 'What is the highest normal form based on functional dependencies alone?', '3NF', 'BCNF', '4NF', '5NF', 'B', 1),
+          (3, 'In an ER diagram, a diamond represents:', 'Entity', 'Attribute', 'Relationship', 'Weak Entity', 'C', 1),
+          (3, 'An attribute that can be divided into smaller sub-parts is called:', 'Simple', 'Composite', 'Derived', 'Multivalued', 'B', 1),
+          (3, 'An attribute that can have multiple values for a single entity is:', 'Composite', 'Derived', 'Multivalued', 'Key', 'C', 1),
+          (3, 'In an ER diagram, a double oval represents a:', 'Key Attribute', 'Multivalued Attribute', 'Derived Attribute', 'Composite Attribute', 'B', 1),
+          (3, 'Which key is chosen by the DBA as the main identifier of a table?', 'Candidate Key', 'Primary Key', 'Super Key', 'Foreign Key', 'B', 1),
+          (3, 'A candidate key that is not chosen as the primary key is called:', 'Foreign Key', 'Alternate Key', 'Super Key', 'Composite Key', 'B', 1),
+          (3, 'Which normal form removes join dependencies?', '3NF', 'BCNF', '4NF', '5NF', 'D', 1),
+          (3, 'Armstrong''s Axioms are used to infer:', 'Functional Dependencies', 'Primary Keys', 'Indexes', 'Joins', 'A', 1),
+          (3, 'Reflexivity rule states: if Y is a subset of X, then:', 'X -> Y', 'Y -> X', 'X = Y', 'X -> NULL', 'A', 1),
+          (3, 'Which cardinality means one entity in A relates to many in B?', '1:1', '1:N', 'N:M', 'N:1', 'B', 1),
+          (3, 'A total participation constraint in an ER diagram is shown by:', 'Single line', 'Double line', 'Dashed line', 'Arrow', 'B', 1),
+          (3, 'Redundancy in a database can lead to:', 'Insertion, Deletion, Update anomalies', 'Faster queries', 'Better security', 'Smaller storage', 'A', 1),
+          (3, 'Dependency preservation ensures:', 'Every FD can be checked without joining', 'No NULLs', 'No foreign keys', 'Faster deletes', 'A', 1),
+
+          -- Level 4 (10 Hard Transactions & Indexing)
+          (4, 'What does the I in ACID stand for?', 'Integrity', 'Isolation', 'Indexing', 'Immutability', 'B', 1),
+          (4, 'Which schedule guarantees conflict serializability?', 'Acyclic precedence graph', 'Cyclic precedence graph', 'Strict 2PL only', 'Dirty read schedule', 'A', 1),
+          (4, 'In Two-Phase Locking (2PL), the two phases are:', 'Read and Write', 'Growing and Shrinking', 'Lock and Commit', 'Start and End', 'B', 1),
+          (4, 'Which anomaly occurs when a transaction reads uncommitted data from another?', 'Lost Update', 'Dirty Read', 'Phantom Read', 'Non-repeatable Read', 'B', 1),
+          (4, 'Which isolation level prevents Dirty, Non-repeatable, and Phantom reads?', 'Read Uncommitted', 'Read Committed', 'Repeatable Read', 'Serializable', 'D', 1),
+          (4, 'In a B+ Tree, where are all actual data pointers/records stored?', 'Root node', 'Internal nodes', 'Leaf nodes only', 'Every node', 'C', 1),
+          (4, 'Which index has one index entry for every search key value in the data file?', 'Sparse Index', 'Dense Index', 'Clustered Index', 'Hash Index', 'B', 1),
+          (4, 'What is the main advantage of a B+ Tree over a B-Tree for range queries?', 'Linked leaf nodes', 'Smaller height', 'No balancing needed', 'Uses hashing', 'A', 1),
+          (4, 'Which locking protocol prevents cascading rollbacks?', 'Basic 2PL', 'Strict 2PL', 'Timestamp Ordering', 'Optimistic CC', 'B', 1),
+          (4, 'A wait-for graph is used to detect:', 'Dirty reads', 'Deadlocks', 'Buffer overflow', 'Index corruption', 'B', 1),
+
+          -- Level 5 (10 Expert Query Optimization & Recovery)
+          (5, 'In ARIES recovery, what are the three phases?', 'Read, Write, Commit', 'Analysis, Redo, Undo', 'Lock, Log, Flush', 'Scan, Sort, Merge', 'B', 1),
+          (5, 'Write-Ahead Logging (WAL) requires:', 'Log records flushed before data pages', 'Data pages flushed before logs', 'No checkpoints', 'Only undo logs', 'A', 1),
+          (5, 'In Thomas Write Rule, an obsolete write is:', 'Aborted', 'Ignored', 'Delayed', 'Converted to read', 'B', 1),
+          (5, 'Which join algorithm is best when both relations are already sorted on join key?', 'Nested Loop Join', 'Hash Join', 'Sort-Merge Join', 'Block Nested Loop', 'C', 1),
+          (5, 'Which join algorithm uses O(M + N) I/O in the average case with partitioning?', 'Grace Hash Join', 'Simple Nested Loop', 'Cartesian Join', 'Index Nested Loop', 'A', 1),
+          (5, 'In MVCC (Multi-Version Concurrency Control), readers:', 'Block writers', 'Are blocked by writers', 'Never block writers', 'Require exclusive locks', 'C', 1),
+          (5, 'A schedule is recoverable if a transaction commits only after:', 'All transactions it read from commit', 'It acquires all locks', 'Checkpoint finishes', 'Buffer pool is full', 'A', 1),
+          (5, 'Which heuristic rule is applied first in query optimization?', 'Perform joins early', 'Push selections down', 'Remove indexes', 'Sort before filtering', 'B', 1),
+          (5, 'In distributed DBMS, Two-Phase Commit (2PC) ensures:', 'Atomicity across nodes', 'Zero latency', 'No deadlocks', 'Automatic sharding', 'A', 1),
+          (5, 'CAP theorem states a distributed store can guarantee at most two of:', 'Consistency, Availability, Partition Tolerance', 'Concurrency, Atomicity, Persistence', 'Cache, API, Performance', 'Consistency, Accuracy, Privacy', 'A', 1);`);
+        db.run(`INSERT INTO students (enrollment_no, student_type, full_name, email, password) VALUES
+          ('250220131001', 'REGULAR', 'Demo Regular Student', 'reg1@gecpatan.ac.in', 'student123'),
+          ('260220130001', 'D2D', 'Demo D2D Student', 'd2d1@gecpatan.ac.in', 'student123');`);
+        saveDb();
+      }
+
+      const currentEnroll = localStorage.getItem(SESSION_KEY);
+      if (currentEnroll) {
+        const res = db.exec("SELECT enrollment_no, student_type, full_name FROM students WHERE enrollment_no = ?", [currentEnroll]);
+        if (res.length && res[0].values.length) {
+          const [enrollment_no, student_type, full_name] = res[0].values[0];
+          enterDashboard({ enrollment_no, student_type, full_name });
+        }
+      }
+    }
+
+    function validateEnrollment(enroll, type) {
+      if (!/^\d{12}$/.test(enroll) || enroll === "000000000000") {
+        return "Enrollment No. must be exactly 12 digits and cannot be null or zero.";
+      }
+      if (type === "REGULAR") {
+        if (!enroll.startsWith("250220131")) {
+          return "Regular CSE GEC Patan enrollment must start with 250220131.";
+        }
+        const last3 = parseInt(enroll.slice(9), 10);
+        if (last3 < 1 || last3 > 157) {
+          return "Regular last 3 digits must be between 001 and 157.";
+        }
+        if (last3 >= 155) {
+          return "Last 3 students (155, 156, 157) are excluded from this system.";
+        }
+      } else if (type === "D2D") {
+        if (!enroll.startsWith("26022013")) {
+          return "D2D CSE GEC Patan enrollment must start with 26022013 (e.g. 260220130001).";
+        }
+      }
+      return null;
+    }
+
+    function getLevel(totalScore) {
+      if (totalScore >= 9) return "Master";
+      if (totalScore >= 6) return "Pro";
+      if (totalScore >= 3) return "Intermediate";
+      return "Beginner";
+    }
+
+    function toggleSqlConsole() {
+      document.getElementById("sql-console-section").classList.toggle("hidden");
+    }
+
+    function runPreset(query) {
+      document.getElementById("sql-input").value = query;
+      executeSql();
+    }
+
+    function lookupFriendMarks() {
+      const enroll = document.getElementById("friend-enroll").value.trim();
+      if (!/^\d{12}$/.test(enroll)) {
+        const errEl = document.getElementById("sql-error");
+        errEl.textContent = "Please enter a valid 12-digit Enrollment No.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      runPreset(
+        `SELECT s.enrollment_no, s.full_name, q.title AS quiz, a.score, a.total_marks, a.percentage, a.status, a.attempted_at FROM attempts a JOIN students s ON a.enrollment_no = s.enrollment_no JOIN quizzes q ON a.quiz_id = q.quiz_id WHERE s.enrollment_no = '${enroll}' ORDER BY a.attempt_id DESC;`
+      );
+    }
+
+    function executeSql() {
+      const errEl = document.getElementById("sql-error");
+      const outEl = document.getElementById("sql-output");
+      errEl.classList.add("hidden");
+      outEl.innerHTML = "";
+      try {
+        const query = document.getElementById("sql-input").value.trim();
+        const results = db.exec(query);
+        saveDb();
+        if (results.length === 0) {
+          outEl.innerHTML = `<p style="color:var(--success);">Query executed successfully (0 rows returned).</p>`;
+          return;
+        }
+        outEl.innerHTML = results.map(res => `
+          <table>
+            <thead><tr>${res.columns.map(c => `<th>${c}</th>`).join("")}</tr></thead>
+            <tbody>
+              ${res.values.map(row => `<tr>${row.map(v => `<td>${v === null ? "NULL" : v}</td>`).join("")}</tr>`).join("")}
+            </tbody>
+          </table>
+        `).join("<br>");
+      } catch (err) {
+        errEl.textContent = "SQL Error: " + err.message;
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function toggleD2dHelper() {
+      const type = document.getElementById("reg-type").value;
+      document.getElementById("d2d-helper").classList.toggle("hidden", type !== "D2D");
+      document.getElementById("reg-roll").placeholder = type === "D2D" ? "e.g. 260220130001" : "e.g. 250220131005";
+    }
+
+    function applyD2dSeat() {
+      const val = document.getElementById("d2d-seat").value;
+      if (val) document.getElementById("reg-roll").value = val;
+    }
+
+    function showAuthTab(tab) {
+      document.getElementById("auth-error").classList.add("hidden");
+      document.getElementById("login-form").classList.toggle("hidden", tab !== "login");
+      document.getElementById("register-form").classList.toggle("hidden", tab !== "register");
+      document.getElementById("tab-login").classList.toggle("secondary", tab !== "login");
+      document.getElementById("tab-register").classList.toggle("secondary", tab !== "register");
+    }
+
+    function showAuthError(msg) {
+      const el = document.getElementById("auth-error");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      const enroll = document.getElementById("login-id").value.trim();
+      const pass = document.getElementById("login-pass").value;
+      const res = db.exec(
+        "SELECT enrollment_no, student_type, full_name FROM students WHERE enrollment_no = ? AND password = ?",
+        [enroll, pass]
+      );
+      if (!res.length || !res[0].values.length) {
+        showAuthError("Invalid Enrollment No. or password.");
+        return;
+      }
+      const [enrollment_no, student_type, full_name] = res[0].values[0];
+      localStorage.setItem(SESSION_KEY, enrollment_no);
+      enterDashboard({ enrollment_no, student_type, full_name });
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const type = document.getElementById("reg-type").value;
+      const enroll = document.getElementById("reg-roll").value.trim();
+      const name = document.getElementById("reg-name").value.trim();
+      const email = document.getElementById("reg-email").value.trim().toLowerCase();
+      const pass = document.getElementById("reg-pass").value;
+
+      const err = validateEnrollment(enroll, type);
+      if (err) {
+        showAuthError(err);
+        return;
+      }
+      try {
+        db.run(
+          "INSERT INTO students (enrollment_no, student_type, full_name, email, password) VALUES (?, ?, ?, ?, ?)",
+          [enroll, type, name, email, pass]
+        );
+        saveDb();
+        localStorage.setItem(SESSION_KEY, enroll);
+        enterDashboard({ enrollment_no: enroll, student_type: type, full_name: name });
+      } catch (sqlErr) {
+        showAuthError("Enrollment No. or Email already registered.");
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem(SESSION_KEY);
+      document.getElementById("user-bar").classList.add("hidden");
+      document.getElementById("dashboard-section").classList.add("hidden");
+      document.getElementById("quiz-section").classList.add("hidden");
+      document.getElementById("result-section").classList.add("hidden");
+      document.getElementById("auth-section").classList.remove("hidden");
+    }
+
+    function enterDashboard(student) {
+      document.getElementById("auth-section").classList.add("hidden");
+      document.getElementById("quiz-section").classList.add("hidden");
+      document.getElementById("result-section").classList.add("hidden");
+      document.getElementById("dashboard-section").classList.remove("hidden");
+      document.getElementById("user-bar").classList.remove("hidden");
+      document.getElementById("user-name").textContent = `${student.full_name} (${student.enrollment_no} • ${student.student_type})`;
+      loadQuizzes();
+      loadLeaderboard();
+      loadHistory();
+    }
+
+    function hasPassedQuiz(enroll, quizId) {
+      const res = db.exec("SELECT 1 FROM attempts WHERE enrollment_no = ? AND quiz_id = ? AND status = 'PASS' LIMIT 1", [enroll, quizId]);
+      return res.length > 0 && res[0].values.length > 0;
+    }
+
+    function getCooldownRemaining(enroll, quizId) {
+      const res = db.exec("SELECT unlock_at FROM cooldowns WHERE enrollment_no = ? AND quiz_id = ?", [enroll, quizId]);
+      if (!res.length || !res[0].values.length) return 0;
+      const unlockAt = res[0].values[0][0];
+      const remainingMs = unlockAt - Date.now();
+      return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+    }
+
+    function formatSeconds(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}m ${s}s`;
+    }
+
+    function loadQuizzes() {
+      const enroll = localStorage.getItem(SESSION_KEY);
+      const res = db.exec("SELECT quiz_id, level_no, title, subject, description, total_marks, pass_marks FROM quizzes ORDER BY level_no ASC");
+      const list = document.getElementById("quiz-list");
+      if (!res.length) return;
+      list.innerHTML = res[0].values.map(([id, lvl, title, subject, desc, total, pass]) => {
+        const prevPassed = lvl === 1 || hasPassedQuiz(enroll, lvl - 1);
+        const passed = hasPassedQuiz(enroll, id);
+        const cooldownSec = getCooldownRemaining(enroll, id);
+
+        let btnHtml = `<button onclick="startQuiz(${id})">${passed ? "Retake Level" : "Start Level " + lvl}</button>`;
+        if (!prevPassed) {
+          btnHtml = `<button class="secondary" disabled style="opacity:0.5;cursor:not-allowed;">Locked (Pass Level ${lvl - 1} First)</button>`;
+        } else if (cooldownSec > 0) {
+          btnHtml = `<button class="secondary" disabled style="opacity:0.6;cursor:not-allowed;">Cooldown: ${formatSeconds(cooldownSec)}</button>`;
+        }
+
+        return `
+          <div class="quiz-item">
+            <div>
+              <h3>${title} ${passed ? '<span class="pass" style="font-size:0.8rem;">✓ Passed</span>' : ''}</h3>
+              <p>${subject} • Pass: ${pass}/${total}</p>
+              <p style="margin-top:6px;">${desc}</p>
+            </div>
+            ${btnHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function loadLeaderboard() {
+      // 1. Level-wise Toppers (Levels 1-5)
+      const levelRes = db.exec(`
+        SELECT q.level_no, q.title, s.enrollment_no, s.full_name, MAX(a.score) AS best_score, q.total_marks
+        FROM quizzes q
+        LEFT JOIN attempts a ON q.quiz_id = a.quiz_id
+        LEFT JOIN students s ON a.enrollment_no = s.enrollment_no
+        GROUP BY q.quiz_id
+        ORDER BY q.level_no ASC
+      `);
+      const levelContainer = document.getElementById("level-toppers-container");
+      if (levelRes.length) {
+        levelContainer.innerHTML = `
+          <table>
+            <thead>
+              <tr><th>Level</th><th>Quiz</th><th>Topper</th><th>Enrollment No.</th><th>Best Score</th></tr>
+            </thead>
+            <tbody>
+              ${levelRes[0].values.map(([lvl, title, enroll, name, best, total]) => `
+                <tr>
+                  <td><span class="level-pill">Level ${lvl}</span></td>
+                  <td>${title}</td>
+                  <td>${name || "No attempts yet"}</td>
+                  <td>${enroll || "-"}</td>
+                  <td>${best !== null ? `${best} / ${total}` : "-"}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+      }
+
+      // 2. Overall Top 25 Leaderboard
+      const res = db.exec(`
+        SELECT s.enrollment_no, s.full_name, s.student_type,
+               COALESCE(SUM(a.score), 0) AS total_score,
+               COUNT(a.attempt_id) AS attempts_count
+        FROM students s
+        LEFT JOIN attempts a ON s.enrollment_no = a.enrollment_no
+        GROUP BY s.enrollment_no
+        ORDER BY total_score DESC, attempts_count ASC
+        LIMIT 25
+      `);
+      const container = document.getElementById("leaderboard-container");
+      if (!res.length) return;
+      container.innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Rank</th><th>Enrollment No.</th><th>Name</th><th>Type</th><th>Total Score</th><th>Level</th></tr>
+          </thead>
+          <tbody>
+            ${res[0].values.map(([enroll, name, type, totalScore], idx) => `
+              <tr>
+                <td>#${idx + 1}</td>
+                <td>${enroll}</td>
+                <td>${name}</td>
+                <td>${type}</td>
+                <td>${totalScore}</td>
+                <td><span class="level-pill">${getLevel(totalScore)}</span></td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function loadHistory() {
+      const enroll = localStorage.getItem(SESSION_KEY);
+      const res = db.exec(`
+        SELECT q.title, a.score, a.total_marks, a.percentage, a.status, a.attempted_at
+        FROM attempts a
+        JOIN quizzes q ON q.quiz_id = a.quiz_id
+        WHERE a.enrollment_no = ?
+        ORDER BY a.attempt_id DESC
+      `, [enroll]);
+      const container = document.getElementById("history-container");
+      if (!res.length || !res[0].values.length) {
+        container.innerHTML = `<p style="color:var(--muted);">No quiz attempts yet. Start a quiz above!</p>`;
+        return;
+      }
+      container.innerHTML = `
+        <table>
+          <thead><tr><th>Quiz</th><th>Score</th><th>Percentage</th><th>Status</th><th>Date</th></tr></thead>
+          <tbody>
+            ${res[0].values.map(([title, score, total, pct, status, date]) => `
+              <tr>
+                <td>${title}</td>
+                <td>${score} / ${total}</td>
+                <td>${pct}%</td>
+                <td class="${status === 'PASS' ? 'pass' : 'fail'}">${status}</td>
+                <td>${date}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function startQuiz(quizId) {
+      activeQuizId = quizId;
+      const quizRes = db.exec("SELECT level_no, title FROM quizzes WHERE quiz_id = ?", [quizId]);
+      const [levelNo, title] = quizRes[0].values[0];
+      document.getElementById("active-quiz-title").textContent = title;
+
+      if (levelNo === 5) {
+        // TryHackMe-style Company Sandbox Room (Local SQLite Test Only)
+        document.getElementById("questions-container").innerHTML = `
+          <div class="question-block">
+            <h3>TryHackMe SQL Room: TechNova Corp DBA Mission</h3>
+            <p style="color:var(--muted); margin-bottom:12px;">
+              <strong>Story:</strong> You are the Junior DBA at TechNova Corp. An employee named <strong>Rahul</strong> has left the company,
+              and <strong>Priya</strong> got promoted! Using the local test table <code>company_employees</code> (Columns: <code>emp_id, emp_name, department, salary</code>):<br/>
+              1. Find Rahul &amp; Priya using <code>SELECT * FROM company_employees;</code><br/>
+              2. Update Priya's salary to <strong>85000</strong><br/>
+              3. Delete Rahul's record from <code>company_employees</code>
+            </p>
+            <label>Write your SQL Commands (you can run multiple statements separated by ;)</label>
+            <textarea id="thm-sql-input" placeholder="UPDATE company_employees SET salary = 85000 WHERE emp_name = 'Priya';&#10;DELETE FROM company_employees WHERE emp_name = 'Rahul';"></textarea>
+          </div>
+        `;
+      } else {
+        const qRes = db.exec("SELECT question_id, question_text, option_a, option_b, option_c, option_d FROM questions WHERE quiz_id = ?", [quizId]);
+        document.getElementById("questions-container").innerHTML = qRes[0].values.map(([qid, text, a, b, c, d], idx) => {
+          const opts = { A: a, B: b, C: c, D: d };
+          return `
+            <div class="question-block">
+              <h3>Q${idx + 1}. ${text}</h3>
+              ${["A", "B", "C", "D"].map(opt => `
+                <label class="option-label">
+                  <input type="radio" name="q_${qid}" value="${opt}" required />
+                  <span><strong>${opt}.</strong> ${opts[opt]}</span>
+                </label>
+              `).join("")}
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("dashboard-section").classList.add("hidden");
+      document.getElementById("quiz-section").classList.remove("hidden");
+    }
+
+    const LEVEL_EXPLANATIONS = {
+      1: "Great job! You mastered DBMS fundamentals: keys, DDL/DML/TCL commands, and basic SQL clauses.",
+      2: "Awesome! You understand SQL JOINs, GROUP BY, HAVING, subqueries, and aggregate functions.",
+      3: "Well done! You completed Normalization (1NF–5NF), Functional Dependencies, and ER modeling.",
+      4: "Impressive! You conquered ACID properties, 2PL, isolation levels, and B+ Tree indexing.",
+      5: "Room Pwned! You solved the TryHackMe-style SQL Challenge and extracted the hidden vault flag!"
+    };
+
+    function submitQuiz(e) {
+      e.preventDefault();
+      const enroll = localStorage.getItem(SESSION_KEY);
+      const quizRes = db.exec("SELECT level_no, title, total_marks, pass_marks FROM quizzes WHERE quiz_id = ?", [activeQuizId]);
+      const [levelNo, quizTitle, totalMarks, passMarks] = quizRes[0].values[0];
+
+      const prevAttempt = db.exec("SELECT 1 FROM attempts WHERE enrollment_no = ? AND quiz_id = ? LIMIT 1", [enroll, activeQuizId]);
+      const isFirstTry = (prevAttempt.length === 0 || prevAttempt[0].values.length === 0) ? 1 : 0;
+
+      let score = 0;
+      let breakdown = [];
+
+      if (levelNo === 5) {
+        const userInput = document.getElementById("thm-sql-input").value.trim();
+        let solved = false;
+        try {
+          db.run(userInput);
+          const rahulCheck = db.exec("SELECT * FROM company_employees WHERE emp_name = 'Rahul'");
+          const priyaCheck = db.exec("SELECT salary FROM company_employees WHERE emp_name = 'Priya'");
+          const rahulDeleted = !rahulCheck.length || rahulCheck[0].values.length === 0;
+          const priyaUpdated = priyaCheck.length && priyaCheck[0].values.length && priyaCheck[0].values[0][0] === 85000;
+          solved = Boolean(rahulDeleted && priyaUpdated);
+        } catch (_) {}
+        score = solved ? 10 : 0;
+        breakdown = [{
+          text: "TechNova Corp DBA Mission (Update Priya to 85000 & Delete Rahul)",
+          selected: solved ? "Mission Accomplished!" : "Condition not met (check SQL)",
+          correct: "Priya salary = 85000 & Rahul deleted",
+          is_correct: solved
+        }];
+      } else {
+        const qRes = db.exec("SELECT question_id, question_text, correct_option, marks FROM questions WHERE quiz_id = ?", [activeQuizId]);
+        const formData = new FormData(e.target);
+        breakdown = qRes[0].values.map(([qid, text, correct, marks]) => {
+          const selected = formData.get(`q_${qid}`) || null;
+          const is_correct = selected === correct;
+          if (is_correct) score += marks;
+          return { text, selected, correct, is_correct };
+        });
+      }
+
+      const percentage = Math.round((score / totalMarks) * 10000) / 100;
+      const status = score >= passMarks ? "PASS" : "FAIL";
+
+      db.run(
+        "INSERT INTO attempts (enrollment_no, quiz_id, score, total_marks, percentage, status, is_first_try) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        [enroll, activeQuizId, score, totalMarks, percentage, status, isFirstTry]
+      );
+
+      if (status === "FAIL") {
+        // 1-hour cooldown (3600 * 1000 ms)
+        const unlockAt = Date.now() + 3600 * 1000;
+        db.run("INSERT OR REPLACE INTO cooldowns (enrollment_no, quiz_id, unlock_at) VALUES (?, ?, ?)", [enroll, activeQuizId, unlockAt]);
+      } else {
+        db.run("DELETE FROM cooldowns WHERE enrollment_no = ? AND quiz_id = ?", [enroll, activeQuizId]);
+      }
+      saveDb();
+
+      const all3Passed = hasPassedQuiz(enroll, 1) && hasPassedQuiz(enroll, 2) && hasPassedQuiz(enroll, 3);
+      const level5Passed = hasPassedQuiz(enroll, 5);
+      const showAnswers = (levelNo <= 3 && all3Passed) || (levelNo >= 4 && level5Passed);
+
+      document.getElementById("quiz-section").classList.add("hidden");
+      document.getElementById("result-section").classList.remove("hidden");
+      document.getElementById("result-summary").innerHTML = `
+        <p style="font-size:1.1rem;">
+          <strong>${quizTitle}</strong> — Score: <strong>${score}/${totalMarks}</strong>
+          (${percentage}%) • <span class="${status === 'PASS' ? 'pass' : 'fail'}">${status}</span>
+          ${isFirstTry ? '<span class="badge">First-Try Recorded</span>' : '<span class="level-pill">Retake</span>'}
+        </p>
+        ${status === "PASS"
+          ? `<p style="color:var(--success); margin-top:10px;"><strong>Explanation:</strong> ${LEVEL_EXPLANATIONS[levelNo]}</p>`
+          : `<p style="color:var(--danger); margin-top:10px;">You failed this level. You must wait <strong>1 hour</strong> before retrying.</p>`
+        }
+      `;
+
+      if (showAnswers) {
+        document.getElementById("result-breakdown").innerHTML = breakdown.map((b, i) => `
+          <div class="question-block">
+            <h3>Q${i + 1}. ${b.text}</h3>
+            <p style="color:${b.is_correct ? 'var(--success)' : 'var(--danger)'};">
+              Your Answer: ${b.selected || "None"} | Correct Answer: ${b.correct}
+            </p>
+          </div>
+        `).join("");
+      } else {
+        document.getElementById("result-breakdown").innerHTML = `
+          <div class="demo-hint">
+            Answers are hidden until you pass ${levelNo <= 3 ? "all 3 levels (Levels 1–3)" : "Level 5"}!
+          </div>
+        `;
+      }
+    }
+
+    function backToDashboard() {
+      document.getElementById("quiz-section").classList.add("hidden");
+      document.getElementById("result-section").classList.add("hidden");
+      document.getElementById("dashboard-section").classList.remove("hidden");
+      loadLeaderboard();
+      loadHistory();
+    }
+
+    initDatabase();
+  </script>
+</body>
+</html>
