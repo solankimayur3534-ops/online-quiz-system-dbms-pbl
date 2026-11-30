@@ -261,12 +261,7 @@
       </div>
 
       <div class="card">
-        <h2>Level-Wise Toppers (Levels 1–5)</h2>
-        <div id="level-toppers-container" style="overflow-x:auto;"></div>
-      </div>
-
-      <div class="card">
-        <h2>Overall Leaderboard (Top 25)</h2>
+        <h2>Leaderboard (Top 25)</h2>
         <div id="leaderboard-container" style="overflow-x:auto;"></div>
       </div>
 
@@ -736,47 +731,13 @@
 
     function loadLeaderboard() {
       const enroll = localStorage.getItem(SESSION_KEY);
-      const levelContainer = document.getElementById("level-toppers-container");
       const container = document.getElementById("leaderboard-container");
 
       if (!enroll || !hasPassedQuiz(enroll, 1)) {
-        const lockedMsg = `<div class="demo-hint">Pass <strong>Level 1</strong> first to unlock the Leaderboard &amp; Toppers!</div>`;
-        levelContainer.innerHTML = lockedMsg;
-        container.innerHTML = lockedMsg;
+        container.innerHTML = `<div class="demo-hint">Pass <strong>Level 1</strong> first to unlock the Leaderboard!</div>`;
         return;
       }
 
-      // 1. Level-wise Toppers (Levels 1-5)
-      const levelRes = db.exec(`
-        SELECT q.level_no, q.title, s.enrollment_no, s.full_name, MAX(a.score) AS best_score, q.total_marks
-        FROM quizzes q
-        LEFT JOIN attempts a ON q.quiz_id = a.quiz_id
-        LEFT JOIN students s ON a.enrollment_no = s.enrollment_no
-        GROUP BY q.quiz_id
-        ORDER BY q.level_no ASC
-      `);
-      if (levelRes.length) {
-        levelContainer.innerHTML = `
-          <table>
-            <thead>
-              <tr><th>Level</th><th>Quiz</th><th>Topper</th><th>Enrollment No.</th><th>Best Score</th></tr>
-            </thead>
-            <tbody>
-              ${levelRes[0].values.map(([lvl, title, enroll, name, best, total]) => `
-                <tr>
-                  <td><span class="level-pill">Level ${lvl}</span></td>
-                  <td>${title}</td>
-                  <td>${name || "No attempts yet"}</td>
-                  <td>${enroll || "-"}</td>
-                  <td>${best !== null ? `${best} / ${total}` : "-"}</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        `;
-      }
-
-      // 2. Overall Top 25 Leaderboard
       const res = db.exec(`
         SELECT s.enrollment_no, s.full_name, s.student_type,
                COALESCE(SUM(a.score), 0) AS total_score,
@@ -784,22 +745,23 @@
         FROM students s
         LEFT JOIN attempts a ON s.enrollment_no = a.enrollment_no
         GROUP BY s.enrollment_no
-        ORDER BY total_score DESC, attempts_count ASC
+        ORDER BY total_score DESC, attempts_count DESC
         LIMIT 25
       `);
       if (!res.length) return;
       container.innerHTML = `
         <table>
           <thead>
-            <tr><th>Rank</th><th>Enrollment No.</th><th>Name</th><th>Type</th><th>Total Score</th><th>Level</th></tr>
+            <tr><th>Rank</th><th>Enrollment No.</th><th>Name</th><th>Type</th><th>Attempts</th><th>Total Score</th><th>Level</th></tr>
           </thead>
           <tbody>
-            ${res[0].values.map(([enroll, name, type, totalScore], idx) => `
+            ${res[0].values.map(([enrollNo, name, type, totalScore, attemptsCount], idx) => `
               <tr>
                 <td>#${idx + 1}</td>
-                <td>${enroll}</td>
+                <td>${enrollNo}</td>
                 <td>${name}</td>
                 <td>${type}</td>
+                <td>${attemptsCount}</td>
                 <td>${totalScore}</td>
                 <td><span class="level-pill">${getLevel(totalScore)}</span></td>
               </tr>
@@ -951,10 +913,6 @@
       }
       saveDb();
 
-      const all3Passed = hasPassedQuiz(enroll, 1) && hasPassedQuiz(enroll, 2) && hasPassedQuiz(enroll, 3);
-      const level5Passed = hasPassedQuiz(enroll, 5);
-      const showAnswers = (levelNo <= 3 && all3Passed) || (levelNo >= 4 && level5Passed);
-
       document.getElementById("quiz-section").classList.add("hidden");
       document.getElementById("result-section").classList.remove("hidden");
       document.getElementById("result-summary").innerHTML = `
@@ -969,22 +927,14 @@
         }
       `;
 
-      if (showAnswers) {
-        document.getElementById("result-breakdown").innerHTML = breakdown.map((b, i) => `
-          <div class="question-block">
-            <h3>Q${i + 1}. ${b.text}</h3>
-            <p style="color:${b.is_correct ? 'var(--success)' : 'var(--danger)'};">
-              Your Answer: ${b.selected || "None"} | Correct Answer: ${b.correct}
-            </p>
-          </div>
-        `).join("");
-      } else {
-        document.getElementById("result-breakdown").innerHTML = `
-          <div class="demo-hint">
-            Answers are hidden until you pass ${levelNo <= 3 ? "all 3 levels (Levels 1–3)" : "Level 5"}!
-          </div>
-        `;
-      }
+      document.getElementById("result-breakdown").innerHTML = breakdown.map((b, i) => `
+        <div class="question-block">
+          <h3>Q${i + 1}. ${b.text}</h3>
+          <p style="color:${b.is_correct ? 'var(--success)' : 'var(--danger)'};">
+            Your Answer: ${b.selected || "None"} | Correct Answer: ${b.correct}
+          </p>
+        </div>
+      `).join("");
     }
 
     function backToDashboard() {
