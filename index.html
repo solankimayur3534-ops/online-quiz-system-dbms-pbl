@@ -387,7 +387,7 @@
           (2, 2, 'Level 2: SQL Queries & Joins', 'DBMS', '25 questions on SELECT, JOIN, GROUP BY, HAVING, and subqueries.', 25, 13),
           (3, 3, 'Level 3: Normalization & ER Model', 'DBMS', '25 questions on 1NF, 2NF, 3NF, BCNF, and ER diagrams.', 25, 13),
           (4, 4, 'Level 4: Transactions & Indexing (Hard)', 'DBMS', '10 hard questions on ACID, schedules, locking, and B-Trees.', 10, 6),
-          (5, 5, 'Level 5: TryHackMe SQL Room (Query Challenge)', 'DBMS', 'Write a SQL query to extract the hidden flag from secret_flags!', 10, 10);`);
+          (5, 5, 'Level 5: SQL Query Challenge', 'DBMS', 'Write SQL queries to solve the TechNova Corp DBA mission!', 10, 10);`);
         db.run(`INSERT INTO company_employees (emp_id, emp_name, department, salary) VALUES
           (101, 'Rahul', 'Engineering', 55000),
           (102, 'Priya', 'Engineering', 65000),
@@ -837,7 +837,7 @@
         // TryHackMe-style Company Sandbox Room (Local SQLite Test Only)
         document.getElementById("questions-container").innerHTML = `
           <div class="question-block">
-            <h3>TryHackMe SQL Room: TechNova Corp DBA Mission</h3>
+            <h3>SQL Query Challenge: TechNova Corp DBA Mission</h3>
             <p style="color:var(--muted); margin-bottom:12px;">
               <strong>Story:</strong> You are the Junior DBA at TechNova Corp. An employee named <strong>Rahul</strong> has left the company,
               and <strong>Priya</strong> got promoted! Using the local test table <code>company_employees</code> (Columns: <code>emp_id, emp_name, department, salary</code>):<br/>
@@ -876,7 +876,7 @@
       2: "Awesome! You understand SQL JOINs, GROUP BY, HAVING, subqueries, and aggregate functions.",
       3: "Well done! You completed Normalization (1NF–5NF), Functional Dependencies, and ER modeling.",
       4: "Impressive! You conquered ACID properties, 2PL, isolation levels, and B+ Tree indexing.",
-      5: "Room Pwned! You solved the TryHackMe-style SQL Challenge and extracted the hidden vault flag!"
+      5: "Mission Accomplished! You solved the SQL Query Challenge and completed the TechNova Corp DBA mission!"
     };
 
     function submitQuiz(e) {
