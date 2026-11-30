@@ -735,6 +735,17 @@
     }
 
     function loadLeaderboard() {
+      const enroll = localStorage.getItem(SESSION_KEY);
+      const levelContainer = document.getElementById("level-toppers-container");
+      const container = document.getElementById("leaderboard-container");
+
+      if (!enroll || !hasPassedQuiz(enroll, 1)) {
+        const lockedMsg = `<div class="demo-hint">Pass <strong>Level 1</strong> first to unlock the Leaderboard &amp; Toppers!</div>`;
+        levelContainer.innerHTML = lockedMsg;
+        container.innerHTML = lockedMsg;
+        return;
+      }
+
       // 1. Level-wise Toppers (Levels 1-5)
       const levelRes = db.exec(`
         SELECT q.level_no, q.title, s.enrollment_no, s.full_name, MAX(a.score) AS best_score, q.total_marks
@@ -744,7 +755,6 @@
         GROUP BY q.quiz_id
         ORDER BY q.level_no ASC
       `);
-      const levelContainer = document.getElementById("level-toppers-container");
       if (levelRes.length) {
         levelContainer.innerHTML = `
           <table>
@@ -777,7 +787,6 @@
         ORDER BY total_score DESC, attempts_count ASC
         LIMIT 25
       `);
-      const container = document.getElementById("leaderboard-container");
       if (!res.length) return;
       container.innerHTML = `
         <table>
