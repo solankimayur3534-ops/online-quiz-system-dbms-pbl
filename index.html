@@ -248,8 +248,8 @@
       <div id="auth-success" class="hidden" style="margin-bottom:12px; padding:10px 14px; border-radius:9px; font-size:0.9rem; background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#86efac;"></div>
 
       <form id="login-form" onsubmit="handleLogin(event)">
-        <label>Enrollment No. / D2D No.</label>
-        <input type="text" id="login-id" maxlength="12" placeholder="e.g. 250220131001 or D2D01" required />
+        <label>Enrollment No. / D2D No. / Email (Gmail)</label>
+        <input type="text" id="login-id" placeholder="e.g. 250220131001, D2D01, or alice@gmail.com" required />
         <label>Password</label>
         <input type="password" id="login-pass" placeholder="Enter password" required />
         <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -303,8 +303,8 @@
         <div id="reg-step2" class="hidden">
           <label>Name <span style="color:var(--muted); font-size:0.8rem;">(name, father's name, or surname in any order — any match accepted)</span></label>
           <input type="text" id="reg-name" placeholder="e.g. Alice, Huang Alice, or Alice John Huang" required />
-          <label>Email</label>
-          <input type="email" id="reg-email" placeholder="e.g. mayur@gecpatan.ac.in" required />
+          <label>Email (Gmail)</label>
+          <input type="email" id="reg-email" placeholder="e.g. alice@gmail.com" required />
           <label>Password</label>
           <input type="password" id="reg-pass" placeholder="Create password" required />
           <button type="submit">Create Account</button>
@@ -715,12 +715,12 @@
       errEl.textContent = ""; outEl.innerHTML = "";
       if (!sql) { errEl.textContent = "Please write a SQL query first."; return; }
       try {
-        if (/\ballowed_students\b/i.test(sql)) { errEl.textContent = "Access Denied: restricted table."; return; }
+        const secErr = checkSqlSecurity(sql);
+        if (secErr) { errEl.textContent = secErr; return; }
         db.run(sql);
         saveDb();
-        const res = db.exec(sql.match(/^select/i) ? sql : sql.replace(/^(insert|update|delete).*/i, s => { return s; }) + ";SELECT changes() as affected;");
-        const show = db.exec(sql.startsWith("SELECT")||sql.startsWith("select") ? sql : "SELECT 'Query executed. Use SELECT to verify.' as status");
-        outEl.innerHTML = show.length ? `<table><thead><tr>${show[0].columns.map(c=>`<th>${c}</th>`).join("")}</tr></thead><tbody>${show[0].values.map(row=>`<tr>${row.map(v=>`<td>${v??'NULL'}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p style="color:var(--success)">Query executed successfully.</p>`;
+        const show = db.exec(/^\s*(select|with|explain)\b/i.test(sql) ? sql : "SELECT 'Query executed. Use SELECT to verify.' as status");
+        outEl.innerHTML = show.length ? renderResultTable(show[0]) : `<p style="color:var(--success)">Query executed successfully.</p>`;
       } catch(e) { errEl.textContent = "SQL Error: " + e.message; }
     }
 
@@ -1113,6 +1113,48 @@
       );
     }
 
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return "NULL";
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function checkSqlSecurity(query) {
+      const enroll = localStorage.getItem(SESSION_KEY);
+      if (/\ballowed_students\b/i.test(query)) {
+        return "Access Denied: The allowed_students table is restricted.";
+      }
+      if (/\bquestions\b/i.test(query) && (!enroll || !hasPassedQuiz(enroll, 1))) {
+        return "Access Denied: You must pass Level 1 before querying the questions table.";
+      }
+      if (/\b(drop|alter|attach|detach|pragma|vacuum)\b/i.test(query)) {
+        return "Access Denied: Schema modification and administrative SQL commands are disabled.";
+      }
+      if (/\b(insert|update|delete|replace)\b/i.test(query) && /\b(students|allowed_students|quizzes|questions|attempts|cooldowns)\b/i.test(query)) {
+        return "Access Denied: Modifying system/quiz tables from the console is not allowed.";
+      }
+      if (/\bpassword\b/i.test(query) && /\bstudents\b/i.test(query)) {
+        return "Access Denied: Password column is protected.";
+      }
+      return null;
+    }
+
+    function renderResultTable(res) {
+      const pwIdx = res.columns.findIndex(c => String(c).toLowerCase() === "password");
+      return `
+        <table>
+          <thead><tr>${res.columns.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>
+          <tbody>
+            ${res.values.map(row => `<tr>${row.map((v, idx) => `<td>${idx === pwIdx ? "••••••••" : escapeHtml(v)}</td>`).join("")}</tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
     function executeSql() {
       const errEl = document.getElementById("sql-error");
       const outEl = document.getElementById("sql-output");
@@ -1120,13 +1162,9 @@
       outEl.innerHTML = "";
       try {
         const query = document.getElementById("sql-input").value.trim();
-        const enroll = localStorage.getItem(SESSION_KEY);
-        if (/\b(allowed_students|questions)\b/i.test(query)) {
-          if (!enroll || !hasPassedQuiz(enroll, 1)) {
-            errEl.textContent = "Access Denied: You must pass Level 1 before querying this table.";
-          } else if (/\ballowed_students\b/i.test(query)) {
-            errEl.textContent = "Access Denied: The allowed_students table is restricted.";
-          }
+        const secErr = checkSqlSecurity(query);
+        if (secErr) {
+          errEl.textContent = secErr;
           errEl.classList.remove("hidden");
           return;
         }
@@ -1136,14 +1174,7 @@
           outEl.innerHTML = `<p style="color:var(--success);">Query executed successfully (0 rows returned).</p>`;
           return;
         }
-        outEl.innerHTML = results.map(res => `
-          <table>
-            <thead><tr>${res.columns.map(c => `<th>${c}</th>`).join("")}</tr></thead>
-            <tbody>
-              ${res.values.map(row => `<tr>${row.map(v => `<td>${v === null ? "NULL" : v}</td>`).join("")}</tr>`).join("")}
-            </tbody>
-          </table>
-        `).join("<br>");
+        outEl.innerHTML = results.map(renderResultTable).join("<br>");
       } catch (err) {
         errEl.textContent = "SQL Error: " + err.message;
         errEl.classList.remove("hidden");
@@ -1269,14 +1300,15 @@
 
     function handleLogin(e) {
       e.preventDefault();
-      const enroll = normalizeLoginId(document.getElementById("login-id").value);
+      const rawId = document.getElementById("login-id").value.trim();
+      const enrollOrEmail = rawId.includes("@") ? rawId.toLowerCase() : normalizeLoginId(rawId);
       const pass = document.getElementById("login-pass").value;
       const res = db.exec(
-        "SELECT enrollment_no, student_type, first_name FROM students WHERE enrollment_no = ? AND password = ?",
-        [enroll, pass]
+        "SELECT enrollment_no, student_type, first_name FROM students WHERE (enrollment_no = ? OR LOWER(email) = LOWER(?)) AND password = ?",
+        [enrollOrEmail, enrollOrEmail, pass]
       );
       if (!res.length || !res[0].values.length) {
-        showAuthError("Invalid Enrollment/D2D No. or password.");
+        showAuthError("Invalid Enrollment/D2D No., Email, or password.");
         return;
       }
       const [enrollment_no, student_type, first_name] = res[0].values[0];

@@ -12,6 +12,12 @@ module.exports = async function handler(req, res) {
     const { enrollment_no, student_type, full_name, email, password } = req.body || {};
     if (!enrollment_no || !full_name || !email || !password || !student_type)
       return res.status(400).json({ error: "All fields required" });
+    if (!/^\d{12}$/.test(String(enrollment_no)) || enrollment_no === "000000000000")
+      return res.status(400).json({ error: "Invalid 12-digit enrollment_no" });
+    if (!["REGULAR", "D2D"].includes(student_type))
+      return res.status(400).json({ error: "Invalid student_type" });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email)))
+      return res.status(400).json({ error: "Invalid email format" });
 
     await ensureSchema();
     const pool = getPool();
