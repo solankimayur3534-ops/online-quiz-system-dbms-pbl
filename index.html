@@ -213,8 +213,7 @@
     <div class="notice-banner">
       <strong>Notice (CSE Only — GEC Patan):</strong>
       <strong>Enrollment No.</strong> is the <strong>Primary Key</strong> (12 digits, cannot be null or zero).
-      <strong>Regular:</strong> <code>250220131001</code> to <code>250220131154</code> (last 3 students 155–157 excluded).
-      <strong>D2D:</strong> <code>26022013xxxx</code> (select D2D 01, D2D 02, etc.).
+      <strong>D2D:</strong> Use your D2D number (D2D01, D2D02, etc.).
     </div>
 
     <!-- Hidden-type SQL Console (Open to Everyone) -->
@@ -243,51 +242,60 @@
       <div class="tabs">
         <button id="tab-login" onclick="showAuthTab('login')">Student Login</button>
         <button id="tab-register" class="secondary" onclick="showAuthTab('register')">Register</button>
+        <button id="tab-reset" class="secondary" onclick="showAuthTab('reset')">Reset Password</button>
       </div>
       <div id="auth-error" class="error hidden"></div>
+      <div id="auth-success" class="hidden" style="margin-bottom:12px; padding:10px 14px; border-radius:9px; font-size:0.9rem; background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:#86efac;"></div>
 
       <form id="login-form" onsubmit="handleLogin(event)">
-        <label>12-Digit Enrollment No. (Primary Key)</label>
-        <input type="text" id="login-id" maxlength="12" placeholder="e.g. 250220131001" required />
+        <label>Enrollment No. / D2D No.</label>
+        <input type="text" id="login-id" maxlength="12" placeholder="e.g. 250220131001 or D2D01" required />
         <label>Password</label>
         <input type="password" id="login-pass" placeholder="Enter password" required />
-        <button type="submit">Login</button>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <button type="submit">Login</button>
+          <button type="button" class="secondary" onclick="showAuthTab('reset')">Forgot / Reset Password?</button>
+        </div>
         <div class="demo-hint">
           Demo Regular Student: <strong>250220131001</strong> / <strong>student123</strong><br />
-          Demo D2D Student: <strong>260220130001</strong> / <strong>student123</strong>
+          Demo D2D Student: <strong>D2D01</strong> / <strong>student123</strong>
         </div>
       </form>
 
       <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
-      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
         <label>Student Type</label>
         <select id="reg-type" onchange="toggleD2dHelper(); resetEnrollVerify();">
-          <option value="REGULAR">Regular (250220131001 – 250220131154)</option>
-          <option value="D2D">D2D (26022013xxxx)</option>
+          <option value="REGULAR">Regular</option>
+          <option value="D2D">D2D</option>
         </select>
 
         <div id="d2d-helper" class="hidden">
-          <label>Quick Select D2D Seat</label>
-          <select id="d2d-seat" onchange="applyD2dSeat()">
-            <option value="">-- Select D2D Seat --</option>
-            <option value="260220130001">D2D01 (260220130001)</option>
-            <option value="260220130002">D2D02 (260220130002)</option>
-            <option value="260220130003">D2D03 (260220130003)</option>
-            <option value="260220130004">D2D04 (260220130004)</option>
-            <option value="260220130005">D2D05 (260220130005)</option>
-            <option value="260220130006">D2D06 (260220130006)</option>
-            <option value="260220130007">D2D07 (260220130007)</option>
-            <option value="260220130008">D2D08 (260220130008)</option>
-            <option value="260220130009">D2D09 (260220130009)</option>
-            <option value="260220130010">D2D10 (260220130010)</option>
-          </select>
+          <label>D2D Number</label>
+          <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <select id="d2d-seat" onchange="applyD2dSeat()" style="margin-bottom:0; flex:1;">
+              <option value="">-- Select D2D Number --</option>
+              <option value="260220130001">D2D01</option>
+              <option value="260220130002">D2D02</option>
+              <option value="260220130003">D2D03</option>
+              <option value="260220130004">D2D04</option>
+              <option value="260220130005">D2D05</option>
+              <option value="260220130006">D2D06</option>
+              <option value="260220130007">D2D07</option>
+              <option value="260220130008">D2D08</option>
+              <option value="260220130009">D2D09</option>
+              <option value="260220130010">D2D10</option>
+            </select>
+            <button type="button" onclick="verifyEnrollment()">Verify</button>
+          </div>
         </div>
 
-        <!-- Step 1: Enrollment check -->
-        <label>12-Digit Enrollment No. (Primary Key)</label>
-        <div style="display:flex; gap:8px; margin-bottom:14px;">
-          <input type="text" id="reg-roll" maxlength="12" placeholder="e.g. 250220131001" style="margin-bottom:0; flex:1;" oninput="resetEnrollVerify()" required />
-          <button type="button" onclick="verifyEnrollment()">Verify</button>
+        <!-- Step 1: Regular Enrollment check (hidden for D2D) -->
+        <div id="regular-enroll-group">
+          <label>12-Digit Enrollment No. (Primary Key)</label>
+          <div style="display:flex; gap:8px; margin-bottom:14px;">
+            <input type="text" id="reg-roll" maxlength="12" placeholder="e.g. 250220131001" style="margin-bottom:0; flex:1;" oninput="resetEnrollVerify()" required />
+            <button type="button" onclick="verifyEnrollment()">Verify</button>
+          </div>
         </div>
         <div id="enroll-verify-msg" class="hidden" style="margin-bottom:12px; padding:9px 13px; border-radius:9px; font-size:0.9rem;"></div>
 
@@ -301,6 +309,18 @@
           <input type="password" id="reg-pass" placeholder="Create password" required />
           <button type="submit">Create Account</button>
         </div>
+      </form>
+
+      <form id="reset-form" class="hidden" onsubmit="handleResetPassword(event)">
+        <label>Enrollment No. / D2D No.</label>
+        <input type="text" id="reset-id" maxlength="12" placeholder="e.g. 250220131001 or D2D01" required />
+        <label>Registered Email</label>
+        <input type="email" id="reset-email" placeholder="Your registered email" required />
+        <label>New Password</label>
+        <input type="password" id="reset-pass" placeholder="Enter new password" required />
+        <label>Confirm New Password</label>
+        <input type="password" id="reset-pass2" placeholder="Confirm new password" required />
+        <button type="submit">Update Password</button>
       </form>
     </section>
 
@@ -479,7 +499,7 @@
       CREATE TABLE IF NOT EXISTS b10_award (id INTEGER PRIMARY KEY, emp_id INTEGER, award TEXT, year INTEGER, amount INTEGER);
     `;
 
-    `;\n\n    // ══════════════════════ BOSS LEVEL: 10 ROOMS ══════════════════════
+    // ══════════════════════ BOSS LEVEL: 10 ROOMS ══════════════════════
     const BOSS_ROOMS = [
       {
         id:1, title:"Room 1 — Single Table Basics",
@@ -1132,19 +1152,36 @@
       return input.trim().split(/\s+/)[0].replace(/[^a-zA-Z]/g, "");
     }
 
+    function normalizeLoginId(raw) {
+      const val = raw.trim();
+      const d2dMatch = /^d2d0*(\d{1,2})$/i.exec(val);
+      if (d2dMatch) {
+        return "26022013" + String(parseInt(d2dMatch[1], 10)).padStart(4, "0");
+      }
+      return val;
+    }
+
     function resetEnrollVerify() {
       document.getElementById("reg-step2").classList.add("hidden");
       const msg = document.getElementById("enroll-verify-msg");
       msg.classList.add("hidden");
-      msg.textContent = "";
+      msg.innerHTML = "";
     }
 
     function verifyEnrollment() {
       const type = document.getElementById("reg-type").value;
-      const enroll = document.getElementById("reg-roll").value.trim();
+      const enroll = type === "D2D"
+        ? document.getElementById("d2d-seat").value.trim()
+        : document.getElementById("reg-roll").value.trim();
       const msg = document.getElementById("enroll-verify-msg");
       msg.classList.remove("hidden");
       document.getElementById("reg-step2").classList.add("hidden");
+
+      if (type === "D2D" && !enroll) {
+        msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
+        msg.textContent = "Please select your D2D number first.";
+        return;
+      }
 
       const valErr = validateEnrollment(enroll, type);
       if (valErr) {
@@ -1156,56 +1193,79 @@
       const existing = db.exec("SELECT 1 FROM students WHERE enrollment_no = ? LIMIT 1", [enroll]);
       if (existing.length && existing[0].values.length) {
         msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
-        msg.textContent = "This Enrollment No. is already registered. Please login instead.";
+        msg.innerHTML = `Already registered! Please login using your password.
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" onclick="showAuthTab('login')" style="padding:5px 12px;font-size:0.8rem;">Go to Login</button>
+            <button type="button" class="secondary" onclick="showAuthTab('reset')" style="padding:5px 12px;font-size:0.8rem;">Reset Password</button>
+          </div>`;
         return;
       }
       // Check in allowed_students
       const allowed = db.exec("SELECT first_name FROM allowed_students WHERE enrollment_no = ? LIMIT 1", [enroll]);
       if (!allowed.length || !allowed[0].values.length) {
         msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
-        msg.textContent = "Enrollment No. not found in class records. Contact your professor.";
+        msg.textContent = (type === "D2D" ? "D2D number" : "Enrollment No.") + " not found in class records. Contact your professor.";
         return;
       }
       msg.style.cssText = "background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);color:#86efac;";
-      msg.textContent = "✓ Enrollment No. verified! Now enter your first name to confirm identity.";
+      msg.textContent = "✓ " + (type === "D2D" ? "D2D number" : "Enrollment No.") + " verified! Now enter your first name to confirm identity.";
       document.getElementById("reg-step2").classList.remove("hidden");
     }
 
     function toggleD2dHelper() {
       const type = document.getElementById("reg-type").value;
-      document.getElementById("d2d-helper").classList.toggle("hidden", type !== "D2D");
-      document.getElementById("reg-roll").placeholder = type === "D2D" ? "e.g. 260220130001" : "e.g. 250220131005";
+      const isD2D = type === "D2D";
+      document.getElementById("d2d-helper").classList.toggle("hidden", !isD2D);
+      document.getElementById("regular-enroll-group").classList.toggle("hidden", isD2D);
+      const rollInput = document.getElementById("reg-roll");
+      rollInput.required = !isD2D;
+      rollInput.value = "";
+      if (!isD2D) {
+        document.getElementById("d2d-seat").value = "";
+      }
     }
 
     function applyD2dSeat() {
       const val = document.getElementById("d2d-seat").value;
-      if (val) document.getElementById("reg-roll").value = val;
+      document.getElementById("reg-roll").value = val || "";
+      resetEnrollVerify();
     }
 
     function showAuthTab(tab) {
       document.getElementById("auth-error").classList.add("hidden");
+      document.getElementById("auth-success").classList.add("hidden");
       document.getElementById("login-form").classList.toggle("hidden", tab !== "login");
       document.getElementById("register-form").classList.toggle("hidden", tab !== "register");
+      document.getElementById("reset-form").classList.toggle("hidden", tab !== "reset");
       document.getElementById("tab-login").classList.toggle("secondary", tab !== "login");
       document.getElementById("tab-register").classList.toggle("secondary", tab !== "register");
+      document.getElementById("tab-reset").classList.toggle("secondary", tab !== "reset");
     }
 
     function showAuthError(msg) {
+      document.getElementById("auth-success").classList.add("hidden");
       const el = document.getElementById("auth-error");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function showAuthSuccess(msg) {
+      document.getElementById("auth-error").classList.add("hidden");
+      const el = document.getElementById("auth-success");
       el.textContent = msg;
       el.classList.remove("hidden");
     }
 
     function handleLogin(e) {
       e.preventDefault();
-      const enroll = document.getElementById("login-id").value.trim();
+      const enroll = normalizeLoginId(document.getElementById("login-id").value);
       const pass = document.getElementById("login-pass").value;
       const res = db.exec(
         "SELECT enrollment_no, student_type, first_name FROM students WHERE enrollment_no = ? AND password = ?",
         [enroll, pass]
       );
       if (!res.length || !res[0].values.length) {
-        showAuthError("Invalid Enrollment No. or password.");
+        showAuthError("Invalid Enrollment/D2D No. or password.");
         return;
       }
       const [enrollment_no, student_type, first_name] = res[0].values[0];
@@ -1216,7 +1276,9 @@
     function handleRegister(e) {
       e.preventDefault();
       const type = document.getElementById("reg-type").value;
-      const enroll = document.getElementById("reg-roll").value.trim();
+      const enroll = type === "D2D"
+        ? document.getElementById("d2d-seat").value.trim()
+        : document.getElementById("reg-roll").value.trim();
       // Extract first word only, strip non-alpha — ignore surname
       const firstName = extractFirstName(document.getElementById("reg-name").value);
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
@@ -1227,13 +1289,20 @@
       const valErr = validateEnrollment(enroll, type);
       if (valErr) { showAuthError(valErr); return; }
 
+      // Check if already registered
+      const existing = db.exec("SELECT 1 FROM students WHERE enrollment_no = ? LIMIT 1", [enroll]);
+      if (existing.length && existing[0].values.length) {
+        showAuthError("Already registered! Please login using your password.");
+        return;
+      }
+
       // Case-insensitive FIRST-word-only match against allowed_students
       const allowed = db.exec(
         "SELECT 1 FROM allowed_students WHERE enrollment_no = ? AND LOWER(first_name) = LOWER(?) LIMIT 1",
         [enroll, firstName]
       );
       if (!allowed.length || !allowed[0].values.length) {
-        showAuthError("First name does not match our class records for this Enrollment No. (any case accepted — check spelling).");
+        showAuthError("First name does not match our class records for this " + (type === "D2D" ? "D2D number" : "Enrollment No.") + " (any case accepted — check spelling).");
         return;
       }
       try {
@@ -1247,6 +1316,34 @@
       } catch (sqlErr) {
         showAuthError("Email already registered with another account.");
       }
+    }
+
+    function handleResetPassword(e) {
+      e.preventDefault();
+      const rawId = document.getElementById("reset-id").value.trim();
+      const enroll = normalizeLoginId(rawId);
+      const email = document.getElementById("reset-email").value.trim().toLowerCase();
+      const pass1 = document.getElementById("reset-pass").value;
+      const pass2 = document.getElementById("reset-pass2").value;
+
+      if (pass1.length < 4) { showAuthError("New password must be at least 4 characters."); return; }
+      if (pass1 !== pass2) { showAuthError("Passwords do not match."); return; }
+
+      const res = db.exec(
+        "SELECT enrollment_no FROM students WHERE enrollment_no = ? AND LOWER(email) = LOWER(?) LIMIT 1",
+        [enroll, email]
+      );
+      if (!res.length || !res[0].values.length) {
+        showAuthError("No registered account matches that Enrollment/D2D No. and Email.");
+        return;
+      }
+
+      db.run("UPDATE students SET password = ? WHERE enrollment_no = ?", [pass1, enroll]);
+      saveDb();
+      document.getElementById("reset-form").reset();
+      showAuthTab("login");
+      document.getElementById("login-id").value = rawId || enroll;
+      showAuthSuccess("Password updated! Please login with your new password.");
     }
 
     function logout() {
