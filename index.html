@@ -878,7 +878,7 @@
           ('250220131118','Bhavesh','REGULAR'),('250220131119','Heli','REGULAR'),('250220131120','Rutvik','REGULAR'),
           ('250220131121','Parag','REGULAR'),('250220131122','Sweta','REGULAR'),('250220131123','Aditya','REGULAR'),
           ('250220131124','Chaitali','REGULAR'),('250220131125','Keval','REGULAR'),('250220131126','Hemangi','REGULAR'),
-          ('250220131127','Ruchit','REGULAR'),('250220131128','Reena','REGULAR'),('250220131129','Bhavin','REGULAR'),
+          ('250220131127','Mayur Solanki','REGULAR'),('250220131128','Reena','REGULAR'),('250220131129','Bhavin','REGULAR'),
           ('250220131130','Krish','REGULAR'),('250220131131','Dhiren','REGULAR'),('250220131132','Parita','REGULAR'),
           ('250220131133','Nirav','REGULAR'),('250220131134','Foram','REGULAR'),('250220131135','Hiren','REGULAR'),
           ('250220131136','Ankita','REGULAR'),('250220131137','Manthan','REGULAR'),('250220131138','Bhavika','REGULAR'),
@@ -1073,6 +1073,7 @@
 
       // Ensure updated class records apply even to cached localStorage DBs
       db.run("UPDATE allowed_students SET first_name = 'Krish' WHERE enrollment_no = '250220131130';");
+      db.run("UPDATE allowed_students SET first_name = 'Mayur Solanki' WHERE enrollment_no = '250220131127';");
 
       const currentEnroll = localStorage.getItem(SESSION_KEY);
       if (currentEnroll) {
@@ -1363,7 +1364,10 @@
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const pass = document.getElementById("reg-pass").value;
 
-      if (!inputWords.length) { showAuthError("Please enter a valid name."); return; }
+      if (inputWords.length < 2) {
+        showAuthError("Please enter at least 2 words (e.g. Name + Surname or Surname + Name).");
+        return;
+      }
 
       const valErr = validateEnrollment(enroll, type);
       if (valErr) { showAuthError(valErr); return; }
