@@ -781,6 +781,7 @@
       db.run("INSERT INTO attempts (enrollment_no, quiz_id, score, total_marks, percentage, status, is_first_try) VALUES (?,6,?,100,?,?,1)",
         [enroll, totalScore, percent, status]);
       saveDb();
+      apiPost("/api/submit", { enrollment_no: enroll, quiz_id: 6, score: totalScore, total_marks: 100, percentage: percent, status, is_first_try: 1 });
       document.getElementById("boss-section").classList.add("hidden");
       document.getElementById("result-section").classList.remove("hidden");
       document.getElementById("result-summary").innerHTML = `
@@ -795,6 +796,21 @@
           </div>`).join("")}
         </div>`;
       document.getElementById("result-breakdown").innerHTML = "";
+    }
+
+    async function apiPost(path, payload) {
+      if (!location.protocol.startsWith("http")) return null;
+      try {
+        const res = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        return { ok: res.ok, status: res.status, data };
+      } catch (_) {
+        return null;
+      }
     }
 
     function saveDb() {
@@ -1305,7 +1321,7 @@
       el.classList.remove("hidden");
     }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
       e.preventDefault();
       const rawId = document.getElementById("login-id").value.trim();
       const enrollOrEmail = rawId.includes("@") ? rawId.toLowerCase() : normalizeLoginId(rawId);
@@ -1314,16 +1330,29 @@
         "SELECT enrollment_no, student_type, first_name FROM students WHERE (enrollment_no = ? OR LOWER(email) = LOWER(?)) AND password = ?",
         [enrollOrEmail, enrollOrEmail, pass]
       );
-      if (!res.length || !res[0].values.length) {
-        showAuthError("Invalid Enrollment/D2D No., Email, or password.");
+      if (res.length && res[0].values.length) {
+        const [enrollment_no, student_type, first_name] = res[0].values[0];
+        localStorage.setItem(SESSION_KEY, enrollment_no);
+        enterDashboard({ enrollment_no, student_type, first_name });
         return;
       }
-      const [enrollment_no, student_type, first_name] = res[0].values[0];
-      localStorage.setItem(SESSION_KEY, enrollment_no);
-      enterDashboard({ enrollment_no, student_type, first_name });
+      // Fallback: check TiDB cloud if registered on another device/browser
+      const cloud = await apiPost("/api/login", { identifier: enrollOrEmail, password: pass });
+      if (cloud && cloud.ok && cloud.data && cloud.data.enrollment_no) {
+        const s = cloud.data;
+        db.run(
+          "INSERT OR REPLACE INTO students (enrollment_no, student_type, first_name, email, password) VALUES (?, ?, ?, ?, ?)",
+          [s.enrollment_no, s.student_type, s.first_name, s.email, pass]
+        );
+        saveDb();
+        localStorage.setItem(SESSION_KEY, s.enrollment_no);
+        enterDashboard({ enrollment_no: s.enrollment_no, student_type: s.student_type, first_name: s.first_name });
+        return;
+      }
+      showAuthError("Invalid Enrollment/D2D No., Email, or password.");
     }
 
-    function handleRegister(e) {
+    async function handleRegister(e) {
       e.preventDefault();
       const type = document.getElementById("reg-type").value;
       const enroll = type === "D2D"
@@ -1370,6 +1399,13 @@
           [enroll, type, firstName, email, pass]
         );
         saveDb();
+        await apiPost("/api/register", {
+          enrollment_no: enroll,
+          student_type: type,
+          full_name: firstName,
+          email,
+          password: pass
+        });
         localStorage.setItem(SESSION_KEY, enroll);
         enterDashboard({ enrollment_no: enroll, student_type: type, first_name: firstName });
       } catch (sqlErr) {
@@ -1414,7 +1450,7 @@
       document.getElementById("reset-step2").classList.remove("hidden");
     }
 
-    function handleResetPassword(e) {
+    async function handleResetPassword(e) {
       e.preventDefault();
       const rawId = document.getElementById("reset-id").value.trim();
       const enroll = normalizeLoginId(rawId);
@@ -1436,6 +1472,7 @@
 
       db.run("UPDATE students SET password = ? WHERE enrollment_no = ?", [pass1, enroll]);
       saveDb();
+      await apiPost("/api/reset-password", { enrollment_no: enroll, email, password: pass1 });
       document.getElementById("reset-form").reset();
       resetPassVerify();
       showAuthTab("login");
@@ -1696,6 +1733,15 @@
         "INSERT INTO attempts (enrollment_no, quiz_id, score, total_marks, percentage, status, is_first_try) VALUES (?, ?, ?, ?, ?, ?, ?)",
         [enroll, activeQuizId, score, totalMarks, percentage, status, isFirstTry]
       );
+      apiPost("/api/submit", {
+        enrollment_no: enroll,
+        quiz_id: activeQuizId,
+        score,
+        total_marks: totalMarks,
+        percentage,
+        status,
+        is_first_try: isFirstTry
+      });
 
       if (status === "FAIL") {
         // 1-hour cooldown (3600 * 1000 ms)

@@ -21,8 +21,10 @@ module.exports = async function handler(req, res) {
     `);
     const [toppers] = await pool.query(`
       SELECT q.level_no, q.title,
-             s.enrollment_no, s.full_name,
-             MAX(a.score) AS best_score, q.total_marks
+             ANY_VALUE(s.enrollment_no) AS enrollment_no,
+             ANY_VALUE(s.full_name)     AS full_name,
+             MAX(a.score)               AS best_score,
+             q.total_marks
       FROM quizzes q
       LEFT JOIN attempts a ON q.quiz_id = a.quiz_id
       LEFT JOIN students s ON a.enrollment_no = s.enrollment_no
