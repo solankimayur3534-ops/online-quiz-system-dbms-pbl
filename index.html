@@ -1417,14 +1417,17 @@
       }
     }
 
+    let resetCloudStudent = null;
+
     function resetPassVerify() {
+      resetCloudStudent = null;
       document.getElementById("reset-step2").classList.add("hidden");
       const msg = document.getElementById("reset-verify-msg");
       msg.classList.add("hidden");
       msg.textContent = "";
     }
 
-    function verifyResetAccount() {
+    async function verifyResetAccount() {
       const rawId = document.getElementById("reset-id").value.trim();
       const enroll = normalizeLoginId(rawId);
       const email = document.getElementById("reset-email").value.trim().toLowerCase();
@@ -1432,6 +1435,7 @@
       msg.classList.remove("hidden");
       document.getElementById("reset-step2").classList.add("hidden");
       document.getElementById("auth-error").classList.add("hidden");
+      resetCloudStudent = null;
 
       if (!rawId || !email) {
         msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
@@ -1443,7 +1447,17 @@
         "SELECT enrollment_no FROM students WHERE enrollment_no = ? AND LOWER(TRIM(email)) = ? LIMIT 1",
         [enroll, email]
       );
-      if (!res.length || !res[0].values.length) {
+      let matched = res.length && res[0].values.length;
+
+      if (!matched) {
+        const cloud = await apiPost("/api/verify-reset", { enrollment_no: enroll, email });
+        if (cloud && cloud.ok && cloud.data && cloud.data.matched) {
+          matched = true;
+          resetCloudStudent = cloud.data.student;
+        }
+      }
+
+      if (!matched) {
         msg.style.cssText = "background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;";
         msg.textContent = "Enrollment/D2D No. and Email do not match any registered account.";
         return;
@@ -1469,12 +1483,20 @@
         "SELECT enrollment_no FROM students WHERE enrollment_no = ? AND LOWER(TRIM(email)) = ? LIMIT 1",
         [enroll, email]
       );
-      if (!res.length || !res[0].values.length) {
-        showAuthError("No registered account matches that Enrollment/D2D No. and Email.");
-        return;
+      if (res.length && res[0].values.length) {
+        db.run("UPDATE students SET password = ? WHERE enrollment_no = ?", [pass1, enroll]);
+      } else if (resetCloudStudent && resetCloudStudent.enrollment_no === enroll) {
+        db.run(
+          "INSERT OR REPLACE INTO students (enrollment_no, student_type, first_name, email, password) VALUES (?, ?, ?, ?, ?)",
+          [resetCloudStudent.enrollment_no, resetCloudStudent.student_type, resetCloudStudent.full_name, resetCloudStudent.email, pass1]
+        );
+      } else {
+        const cloudReset = await apiPost("/api/reset-password", { enrollment_no: enroll, email, password: pass1 });
+        if (!cloudReset || !cloudReset.ok) {
+          showAuthError("No registered account matches that Enrollment/D2D No. and Email.");
+          return;
+        }
       }
-
-      db.run("UPDATE students SET password = ? WHERE enrollment_no = ?", [pass1, enroll]);
       saveDb();
       await apiPost("/api/reset-password", { enrollment_no: enroll, email, password: pass1 });
       document.getElementById("reset-form").reset();
