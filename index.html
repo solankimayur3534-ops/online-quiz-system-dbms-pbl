@@ -301,8 +301,8 @@
 
         <!-- Step 2: revealed after enrollment verified -->
         <div id="reg-step2" class="hidden">
-          <label>First Name <span style="color:var(--muted); font-size:0.8rem;">(first name only — surname ignored, any case accepted)</span></label>
-          <input type="text" id="reg-name" placeholder="e.g. Mayur or mayur solanki (surname ignored)" required />
+          <label>Name <span style="color:var(--muted); font-size:0.8rem;">(name, father's name, or surname in any order — any match accepted)</span></label>
+          <input type="text" id="reg-name" placeholder="e.g. Krish, Soni Krish, or Krish Maheshbhai Soni" required />
           <label>Email</label>
           <input type="email" id="reg-email" placeholder="e.g. mayur@gecpatan.ac.in" required />
           <label>Password</label>
@@ -856,7 +856,7 @@
           ('250220131121','Parag','REGULAR'),('250220131122','Sweta','REGULAR'),('250220131123','Aditya','REGULAR'),
           ('250220131124','Chaitali','REGULAR'),('250220131125','Keval','REGULAR'),('250220131126','Hemangi','REGULAR'),
           ('250220131127','Ruchit','REGULAR'),('250220131128','Reena','REGULAR'),('250220131129','Bhavin','REGULAR'),
-          ('250220131130','Minal','REGULAR'),('250220131131','Dhiren','REGULAR'),('250220131132','Parita','REGULAR'),
+          ('250220131130','Krish','REGULAR'),('250220131131','Dhiren','REGULAR'),('250220131132','Parita','REGULAR'),
           ('250220131133','Nirav','REGULAR'),('250220131134','Foram','REGULAR'),('250220131135','Hiren','REGULAR'),
           ('250220131136','Ankita','REGULAR'),('250220131137','Manthan','REGULAR'),('250220131138','Bhavika','REGULAR'),
           ('250220131139','Jeet','REGULAR'),('250220131140','Mitali','REGULAR'),('250220131141','Viren','REGULAR'),
@@ -1048,6 +1048,9 @@
         saveDb();
       }
 
+      // Ensure updated class records apply even to cached localStorage DBs
+      db.run("UPDATE allowed_students SET first_name = 'Krish' WHERE enrollment_no = '250220131130';");
+
       const currentEnroll = localStorage.getItem(SESSION_KEY);
       if (currentEnroll) {
         const res = db.exec("SELECT enrollment_no, student_type, first_name FROM students WHERE enrollment_no = ?", [currentEnroll]);
@@ -1150,6 +1153,14 @@
     function extractFirstName(input) {
       // Take only the first word (before any space), strip non-alpha chars
       return input.trim().split(/\s+/)[0].replace(/[^a-zA-Z]/g, "");
+    }
+
+    function extractNameWords(input) {
+      return input
+        .trim()
+        .split(/\s+/)
+        .map(w => w.replace(/[^a-zA-Z]/g, "").toLowerCase())
+        .filter(Boolean);
     }
 
     function normalizeLoginId(raw) {
@@ -1279,12 +1290,12 @@
       const enroll = type === "D2D"
         ? document.getElementById("d2d-seat").value.trim()
         : document.getElementById("reg-roll").value.trim();
-      // Extract first word only, strip non-alpha — ignore surname
-      const firstName = extractFirstName(document.getElementById("reg-name").value);
+      const rawName = document.getElementById("reg-name").value;
+      const inputWords = extractNameWords(rawName);
       const email = document.getElementById("reg-email").value.trim().toLowerCase();
       const pass = document.getElementById("reg-pass").value;
 
-      if (!firstName) { showAuthError("Please enter a valid first name."); return; }
+      if (!inputWords.length) { showAuthError("Please enter a valid name."); return; }
 
       const valErr = validateEnrollment(enroll, type);
       if (valErr) { showAuthError(valErr); return; }
@@ -1296,15 +1307,24 @@
         return;
       }
 
-      // Case-insensitive FIRST-word-only match against allowed_students
+      // Case-insensitive match: any word among name / father's name / surname (in any order) matches class record
       const allowed = db.exec(
-        "SELECT 1 FROM allowed_students WHERE enrollment_no = ? AND LOWER(first_name) = LOWER(?) LIMIT 1",
-        [enroll, firstName]
+        "SELECT first_name FROM allowed_students WHERE enrollment_no = ? LIMIT 1",
+        [enroll]
       );
       if (!allowed.length || !allowed[0].values.length) {
-        showAuthError("First name does not match our class records for this " + (type === "D2D" ? "D2D number" : "Enrollment No.") + " (any case accepted — check spelling).");
+        showAuthError((type === "D2D" ? "D2D number" : "Enrollment No.") + " not found in class records.");
         return;
       }
+      const recordName = allowed[0].values[0][0];
+      const recordWords = extractNameWords(recordName);
+      const hasMatch = inputWords.some(w => recordWords.includes(w));
+      if (!hasMatch) {
+        showAuthError("Name does not match our class records for this " + (type === "D2D" ? "D2D number" : "Enrollment No.") + " (first name, father's name, or surname in any order accepted).");
+        return;
+      }
+      // Store clean first name only in students table
+      const firstName = extractFirstName(recordName) || extractFirstName(rawName);
       try {
         db.run(
           "INSERT INTO students (enrollment_no, student_type, first_name, email, password) VALUES (?, ?, ?, ?, ?)",
