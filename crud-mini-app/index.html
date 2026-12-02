@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Record Manager — DBMS PPL CRUD Mini-App</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-alt: #0b1222;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --create: #22c55e;
+      --read: #38bdf8;
+      --update: #f59e0b;
+      --delete: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .crud-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .crud-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+    }
+
+    .crud-pill strong { display: block; font-size: 0.92rem; margin-bottom: 2px; }
+    .pill-c strong { color: var(--create); }
+    .pill-r strong { color: var(--read); }
+    .pill-u strong { color: var(--update); }
+    .pill-d strong { color: var(--delete); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    h2 {
+      font-size: 1.12rem;
+      font-weight: 600;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    input[readonly] {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #082f49;
+      transition: opacity 0.15s ease, transform 0.08s ease;
+    }
+
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.98); }
+
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+
+    button.btn-create { background: var(--create); color: #052e16; }
+    button.btn-update { background: var(--update); color: #451a03; }
+    button.btn-delete { background: var(--delete); color: #fef2f2; }
+    button.btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    .alert {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    .alert.show { display: block; }
+    .alert.success {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+    .alert.error {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .sql-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .op-tag {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .op-CREATE { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .op-READ   { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+    .op-UPDATE { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .op-DELETE { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .toolbar input {
+      width: 240px;
+      max-width: 100%;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      background: var(--surface-alt);
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      padding: 24px 12px;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>
+          Student Record Manager
+          <span class="badge">DBMS PPL Activity</span>
+          <span class="badge">3rd Semester • SQLite</span>
+        </h1>
+      </div>
+      <div class="toolbar">
+        <button class="secondary btn-sm" onclick="resetDemoData()">Reset Demo Data</button>
+      </div>
+    </header>
+
+    <div class="crud-pills">
+      <div class="crud-pill pill-c">
+        <strong>C — Create (Insert)</strong>
+        <span>Add new student records via SQL <code>INSERT</code></span>
+      </div>
+      <div class="crud-pill pill-r">
+        <strong>R — Read (View)</strong>
+        <span>Display stored records via SQL <code>SELECT</code></span>
+      </div>
+      <div class="crud-pill pill-u">
+        <strong>U — Update (Edit)</strong>
+        <span>Modify existing records via SQL <code>UPDATE</code></span>
+      </div>
+      <div class="crud-pill pill-d">
+        <strong>D — Delete (Remove)</strong>
+        <span>Remove records via SQL <code>DELETE</code></span>
+      </div>
+    </div>
+
+    <!-- Live SQL Query Preview -->
+    <div class="sql-box">
+      <span id="sql-op-tag" class="op-tag op-READ">READ</span>
+      <code id="sql-preview">SELECT * FROM students ORDER BY enrollment_no ASC;</code>
+    </div>
+
+    <!-- C & U: Create / Update Form -->
+    <section class="card">
+      <div class="card-header">
+        <h2 id="form-title">Create New Student Record (INSERT)</h2>
+        <span id="record-mode-badge" class="badge">Mode: CREATE</span>
+      </div>
+
+      <form id="student-form" onsubmit="handleFormSubmit(event)">
+        <div class="form-grid">
+          <div>
+            <label for="enrollment_no">Enrollment No. (Primary Key)</label>
+            <input type="text" id="enrollment_no" placeholder="e.g. 250220131001" maxlength="20" required />
+          </div>
+          <div>
+            <label for="full_name">Full Name</label>
+            <input type="text" id="full_name" placeholder="e.g. Aarav Patel" required />
+          </div>
+          <div>
+            <label for="semester">Semester</label>
+            <select id="semester" required>
+              <option value="3" selected>Semester 3</option>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+              <option value="6">Semester 6</option>
+              <option value="7">Semester 7</option>
+              <option value="8">Semester 8</option>
+            </select>
+          </div>
+          <div>
+            <label for="branch">Branch</label>
+            <select id="branch" required>
+              <option value="CSE" selected>CSE</option>
+              <option value="IT">IT</option>
+              <option value="EC">EC</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+            </select>
+          </div>
+          <div>
+            <label for="email">Email (Unique)</label>
+            <input type="email" id="email" placeholder="e.g. aarav@example.com" required />
+          </div>
+          <div>
+            <label for="cgpa">CGPA (0.00 – 10.00)</label>
+            <input type="number" id="cgpa" step="0.01" min="0" max="10" placeholder="e.g. 8.50" required />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" id="submit-btn" class="btn-create">+ Add Record (INSERT)</button>
+          <button type="button" id="cancel-edit-btn" class="secondary" style="display:none;" onclick="cancelEdit()">Cancel Edit</button>
+        </div>
+
+        <div id="form-alert" class="alert"></div>
+      </form>
+    </section>
+
+    <!-- R, U, D: Read Table with Edit & Delete Actions -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Stored Student Records (<span id="record-count">0</span>)</h2>
+        <div class="toolbar">
+          <input type="text" id="search-input" placeholder="Search by Enrollment, Name, Branch..." oninput="renderStudentsTable()" />
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Enrollment No. (PK)</th>
+              <th>Full Name</th>
+              <th>Semester</th>
+              <th>Branch</th>
+              <th>Email</th>
+              <th>CGPA</th>
+              <th>Actions (U / D)</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody">
+            <tr><td colspan="7" class="empty-state">Loading database...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <strong>Student Record Manager</strong> • 3rd Semester DBMS PPL Activity • Powered by In-Browser SQLite (<code>sql.js</code>)
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "crud_mini_app_sqlite_v1";
+    let db = null;
+    let editingEnrollment = null;
+
+    const SCHEMA_AND_SEED = `
+      CREATE TABLE IF NOT EXISTS students (
+        enrollment_no TEXT PRIMARY KEY,
+        full_name     TEXT NOT NULL,
+        semester      INTEGER NOT NULL CHECK (semester BETWEEN 1 AND 8),
+        branch        TEXT NOT NULL,
+        email         TEXT NOT NULL UNIQUE,
+        cgpa          REAL NOT NULL CHECK (cgpa >= 0 AND cgpa <= 10),
+        created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+    `;
+
+    const SEED_ROWS = [
+      ["250220131001", "Aarav Patel", 3, "CSE", "aarav.patel@gecpatan.ac.in", 8.65],
+      ["250220131002", "Diya Shah", 3, "CSE", "diya.shah@gecpatan.ac.in", 9.10],
+      ["250220131003", "Rohan Mehta", 3, "IT", "rohan.mehta@gecpatan.ac.in", 7.95],
+      ["250220131004", "Priya Desai", 3, "CSE", "priya.desai@gecpatan.ac.in", 8.40]
+    ];
+
+    function saveDb() {
+      if (!db) return;
+      const bytes = db.export();
+      let binary = "";
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      localStorage.setItem(STORAGE_KEY, btoa(binary));
+    }
+
+    function seedInitialData() {
+      db.run("DELETE FROM students;");
+      const stmt = db.prepare(
+        "INSERT INTO students (enrollment_no, full_name, semester, branch, email, cgpa) VALUES (?, ?, ?, ?, ?, ?)"
+      );
+      for (const row of SEED_ROWS) {
+        stmt.run(row);
+      }
+      stmt.free();
+      saveDb();
+    }
+
+    async function initDatabase() {
+      const SQL = await initSqlJs({
+        locateFile: (file) => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/${file}`
+      });
+
+      const savedB64 = localStorage.getItem(STORAGE_KEY);
+      if (savedB64) {
+        const binary = atob(savedB64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        db = new SQL.Database(bytes);
+        db.run(SCHEMA_AND_SEED);
+      } else {
+        db = new SQL.Database();
+        db.run(SCHEMA_AND_SEED);
+        seedInitialData();
+      }
+
+      renderStudentsTable();
+    }
+
+    function setSqlLog(op, sqlText) {
+      const tag = document.getElementById("sql-op-tag");
+      const preview = document.getElementById("sql-preview");
+      tag.textContent = op;
+      tag.className = `op-tag op-${op}`;
+      preview.textContent = sqlText;
+    }
+
+    function showAlert(message, type) {
+      const el = document.getElementById("form-alert");
+      el.textContent = message;
+      el.className = `alert show ${type}`;
+    }
+
+    function clearAlert() {
+      const el = document.getElementById("form-alert");
+      el.className = "alert";
+      el.textContent = "";
+    }
+
+    function escapeHtml(val) {
+      if (val === null || val === undefined) return "";
+      return String(val)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // R - READ (View)
+    function renderStudentsTable(skipSqlLog = false) {
+      if (!db) return;
+      const q = document.getElementById("search-input").value.trim();
+      let res;
+
+      if (q) {
+        const like = `%${q}%`;
+        res = db.exec(
+          "SELECT enrollment_no, full_name, semester, branch, email, cgpa FROM students WHERE enrollment_no LIKE ? OR full_name LIKE ? OR branch LIKE ? ORDER BY enrollment_no ASC",
+          [like, like, like]
+        );
+        if (!skipSqlLog) {
+          setSqlLog(
+            "READ",
+            `SELECT enrollment_no, full_name, semester, branch, email, cgpa FROM students WHERE enrollment_no LIKE '%${q}%' OR full_name LIKE '%${q}%' OR branch LIKE '%${q}%' ORDER BY enrollment_no ASC;`
+          );
+        }
+      } else {
+        res = db.exec(
+          "SELECT enrollment_no, full_name, semester, branch, email, cgpa FROM students ORDER BY enrollment_no ASC"
+        );
+        if (!skipSqlLog) {
+          setSqlLog(
+            "READ",
+            "SELECT enrollment_no, full_name, semester, branch, email, cgpa FROM students ORDER BY enrollment_no ASC;"
+          );
+        }
+      }
+
+      const tbody = document.getElementById("students-tbody");
+      const rows = res.length > 0 ? res[0].values : [];
+      document.getElementById("record-count").textContent = rows.length;
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No student records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(([enroll, name, sem, branch, email, cgpa]) => `
+        <tr>
+          <td><strong>${escapeHtml(enroll)}</strong></td>
+          <td>${escapeHtml(name)}</td>
+          <td>Sem ${escapeHtml(sem)}</td>
+          <td>${escapeHtml(branch)}</td>
+          <td>${escapeHtml(email)}</td>
+          <td>${Number(cgpa).toFixed(2)}</td>
+          <td class="actions-cell">
+            <button type="button" class="btn-update btn-sm" onclick="startEdit('${escapeHtml(enroll)}')">Edit</button>
+            <button type="button" class="btn-delete btn-sm" onclick="deleteStudent('${escapeHtml(enroll)}')">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    // C - CREATE (Insert) & U - UPDATE (Edit)
+    function handleFormSubmit(event) {
+      event.preventDefault();
+      clearAlert();
+
+      const enroll = document.getElementById("enrollment_no").value.trim();
+      const fullName = document.getElementById("full_name").value.trim();
+      const semester = parseInt(document.getElementById("semester").value, 10);
+      const branch = document.getElementById("branch").value;
+      const email = document.getElementById("email").value.trim();
+      const cgpa = parseFloat(document.getElementById("cgpa").value);
+
+      if (!enroll || !fullName || !email || Number.isNaN(cgpa)) {
+        showAlert("Please fill in all required fields.", "error");
+        return;
+      }
+
+      try {
+        if (editingEnrollment === null) {
+          // CREATE (INSERT)
+          db.run(
+            "INSERT INTO students (enrollment_no, full_name, semester, branch, email, cgpa) VALUES (?, ?, ?, ?, ?, ?)",
+            [enroll, fullName, semester, branch, email, cgpa]
+          );
+          saveDb();
+          setSqlLog(
+            "CREATE",
+            `INSERT INTO students (enrollment_no, full_name, semester, branch, email, cgpa) VALUES ('${enroll}', '${fullName}', ${semester}, '${branch}', '${email}', ${cgpa});`
+          );
+          showAlert(`Record inserted for ${fullName} (${enroll}).`, "success");
+          document.getElementById("student-form").reset();
+          document.getElementById("semester").value = "3";
+        } else {
+          // UPDATE (EDIT)
+          db.run(
+            "UPDATE students SET full_name = ?, semester = ?, branch = ?, email = ?, cgpa = ? WHERE enrollment_no = ?",
+            [fullName, semester, branch, email, cgpa, editingEnrollment]
+          );
+          saveDb();
+          setSqlLog(
+            "UPDATE",
+            `UPDATE students SET full_name = '${fullName}', semester = ${semester}, branch = '${branch}', email = '${email}', cgpa = ${cgpa} WHERE enrollment_no = '${editingEnrollment}';`
+          );
+          showAlert(`Record updated for ${editingEnrollment}.`, "success");
+          cancelEdit(false);
+        }
+        renderStudentsTable(true);
+      } catch (err) {
+        showAlert(`Database Error: ${err.message}`, "error");
+      }
+    }
+
+    function startEdit(enroll) {
+      clearAlert();
+      const res = db.exec(
+        "SELECT enrollment_no, full_name, semester, branch, email, cgpa FROM students WHERE enrollment_no = ?",
+        [enroll]
+      );
+      if (!res.length || !res[0].values.length) return;
+
+      const [eNo, name, sem, branch, email, cgpa] = res[0].values[0];
+      editingEnrollment = eNo;
+
+      const enrollInput = document.getElementById("enrollment_no");
+      enrollInput.value = eNo;
+      enrollInput.readOnly = true;
+
+      document.getElementById("full_name").value = name;
+      document.getElementById("semester").value = String(sem);
+      document.getElementById("branch").value = branch;
+      document.getElementById("email").value = email;
+      document.getElementById("cgpa").value = cgpa;
+
+      document.getElementById("form-title").textContent = `Update Student Record (${eNo})`;
+      document.getElementById("record-mode-badge").textContent = "Mode: UPDATE";
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.textContent = "Save Changes (UPDATE)";
+      submitBtn.className = "btn-update";
+      document.getElementById("cancel-edit-btn").style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEdit(clearMsg = true) {
+      editingEnrollment = null;
+      const enrollInput = document.getElementById("enrollment_no");
+      enrollInput.readOnly = false;
+      document.getElementById("student-form").reset();
+      document.getElementById("semester").value = "3";
+      document.getElementById("form-title").textContent = "Create New Student Record (INSERT)";
+      document.getElementById("record-mode-badge").textContent = "Mode: CREATE";
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.textContent = "+ Add Record (INSERT)";
+      submitBtn.className = "btn-create";
+      document.getElementById("cancel-edit-btn").style.display = "none";
+      if (clearMsg) clearAlert();
+    }
+
+    // D - DELETE
+    function deleteStudent(enroll) {
+      if (!confirm(`Delete student record ${enroll}?`)) return;
+      clearAlert();
+      try {
+        db.run("DELETE FROM students WHERE enrollment_no = ?", [enroll]);
+        saveDb();
+        if (editingEnrollment === enroll) {
+          cancelEdit(false);
+        }
+        setSqlLog("DELETE", `DELETE FROM students WHERE enrollment_no = '${enroll}';`);
+        showAlert(`Record ${enroll} deleted from database.`, "success");
+        renderStudentsTable(true);
+      } catch (err) {
+        showAlert(`Delete Error: ${err.message}`, "error");
+      }
+    }
+
+    function resetDemoData() {
+      if (!confirm("Reset table to the 4 default demo student records?")) return;
+      cancelEdit(false);
+      seedInitialData();
+      setSqlLog("READ", "SELECT enrollment_no, full_name, semester, branch, email, cgpa FROM students ORDER BY enrollment_no ASC;");
+      showAlert("Demo records restored.", "success");
+      renderStudentsTable(true);
+    }
+
+    initDatabase();
+  </script>
+</body>
+</html>
